@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Fast-RUA: Post-Training a Real-Time Robot-Use Agent. Method, experiments, and seven Franka Research 3 demonstrations with recorded model replies and Python code.">
+  <title>Fast-RUA · Post-Training a Real-Time Robot-Use Agent</title>
+  <link rel="stylesheet" href="./style.css?v=paper-sections">
+  <script defer src="./gallery.js?v=paper-article"></script>
+</head>
+<body id="top">
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="wordmark" href="#top">Fast-RUA</a>
+      <a class="masthead-demos" href="#reasoning">Watch demos</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="showcase">
+      <header class="article-header">
+        <h1><span>Post-Training</span> a <span>Real-Time</span> <span>Robot-Use</span> Agent</h1>
+      </header>
+
+      <section class="reasoning-showcase" aria-labelledby="reasoning">
+        <h2 id="reasoning">Reasoning tasks</h2>
+        <div class="demo-viewer" data-demo-viewer="reasoning">
+          <figure class="demo-clip" id="demo-arithmetic">
+            <video controls muted playsinline preload="none" width="1764" height="1080"
+                   aria-labelledby="demo-arithmetic-title" poster="./assets/demos/square-root-writing.jpg">
+              <source src="./assets/demos/square-root-writing.webm" type="video/webm">
+              <source src="./assets/demos/square-root-writing.mp4" type="video/mp4">
+            </video>
+            <figcaption>
+              <div>
+                <strong id="demo-arithmetic-title" class="demo-title">Handwritten equation</strong>
+                <p>The robot solves √x + 1 = 3 and writes the answer 4 on the whiteboard.</p>
+              </div>
+              <time datetime="PT24S">0:24</time>
+            </figcaption>
+          </figure>
+          <figure class="demo-clip" id="demo-hanoi">
+            <video controls muted playsinline preload="none" width="1764" height="1080"
+                   aria-labelledby="demo-hanoi-title" poster="./assets/demos/tower-of-hanoi.jpg">
+              <source src="./assets/demos/tower-of-hanoi.webm" type="video/webm">
+              <source src="./assets/demos/tower-of-hanoi.mp4" type="video/mp4">
+            </video>
+            <figcaption>
+              <div>
+                <strong id="demo-hanoi-title" class="demo-title">Tower of Hanoi</strong>
+                <p>The robot moves the three-disk tower from the rear peg to the front peg in seven moves.</p>
+              </div>
+              <time datetime="PT3M32S">3:32</time>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+    </div>
+
+    <div class="page">
+      <nav class="contents" aria-label="Contents">
+        <p>Contents</p>
+        <ul>
+          <li><a href="#reasoning">Reasoning tasks</a></li>
+          <li><a href="#abstract">Abstract</a></li>
+          <li><a href="#introduction">Introduction</a></li>
+          <li><a href="#related-work">Related Work</a></li>
+          <li><a href="#method">Method</a>
+            <ul>
+              <li><a href="#harness">3D harness</a></li>
+              <li><a href="#supervised-fine-tuning">Supervised fine-tuning</a></li>
+              <li><a href="#online-rl">Online RL</a></li>
+            </ul>
+          </li>
+          <li><a href="#experiments">Experiments</a>
+            <ul>
+              <li><a href="#robodojo">RoboDojo</a></li>
+              <li><a href="#robolab">RoboLab</a></li>
+              <li><a href="#libero">LIBERO</a></li>
+              <li><a href="#multimodal">Multimodal capabilities</a></li>
+              <li><a href="#ablation">Ablations</a></li>
+            </ul>
+          </li>
+          <li><a href="#demos">Real-World Demos</a>
+            <ul>
+              <li><a href="#evaluation">Evaluation tasks</a></li>
+              <li><a href="#challenge-tasks">Challenge tasks</a></li>
+            </ul>
+          </li>
+          <li><a href="#conclusion">Conclusion</a></li>
+          <li><a href="#limitations">Limitations</a></li>
+          <li><a href="#references">References</a></li>
+        </ul>
+      </nav>
+
+      <div class="article">
+        <section class="abstract" aria-labelledby="abstract">
+          <h2 id="abstract">Abstract</h2>
+          <p>Robot-use agents (RUAs) have demonstrated strong capabilities in robotic manipulation, yet two major barriers hinder their practical deployment: strong performance often relies on frontier proprietary models, and high inference latency can stretch the completion time of a single task to tens of minutes. As an initial effort toward locally deployable, real-time robot-use agents, we introduce Fast-RUA, an agent based on an open-source model. Our approach makes two key design choices. First, we observe that frontier models often perform extensive spatial reasoning and computation, including calculations involving camera intrinsics, extrinsics, and geometric relationships. We enable the model to directly invoke dedicated 3D perception tools to reduce this burden. Second, while reasoning is critical for strong performance, lengthy reasoning traces introduce substantial latency. We train a Qwen model to reason concisely through supervised fine-tuning (SFT) on expert traces with concise reasoning, followed by reinforcement learning (RL) in simulated environments. Together, the tool harness and concise expert traces shorten rollouts, accelerating RL training, and enable the agent to make tool calls in less than one second. On LIBERO, the Fast-RUA learning curve reaches 88.76% after 30 RL updates in about 10 hours, above GPT-6 Astra&#x27;s 80.6% reference. On the held-out RoboLab benchmark, the base model achieves 20.0%, and LIBERO RL improves paired zero-shot success from 42.1% after SFT to 50.8%. Fast-RUA also operates zero-shot in real time on long-horizon, real-world tasks.</p>
+        </section>
+
+        <section class="paper-section" aria-labelledby="introduction">
+          <h2 id="introduction">Introduction</h2>
+          <p>Robot-use agents can plan and execute manipulation tasks by writing code, but frontier models often spend much of each turn reasoning about 3D geometry. Fast-RUA pairs an open-weight Qwen3.8-27B model with a Python harness that computes object geometry and exposes motion primitives. The model decides what to do with the measurements and observes the result before making its next decision.</p>
+          <p>We first teach the model to combine short plans with tool calls through supervised fine-tuning (SFT). We then reinforce successful behavior through online reinforcement learning (RL) in simulation. The same tool interface lets the resulting policy run locally on a real robot. <a class="citation" href="#ref-qwen">Qwen3.8-27B</a></p>
+          <figure class="paper-figure" id="figure-fast-rua-overview">
+            <a href="./assets/paper/fast-rua-overview.webp" aria-label="Open full-size fast rua overview figure">
+              <img src="./assets/paper/fast-rua-overview.webp" width="1856" height="889" alt="Overview of the Fast-RUA simulation post-training and transfer to the physical Franka robot, with simulation and efficiency results." loading="lazy" decoding="async">
+            </a>
+            <figcaption>Figure 1. Fast-RUA learns robot use in simulation and runs locally on physical hardware.</figcaption>
+          </figure>
+        </section>
+
+        <section class="paper-section" aria-labelledby="related-work">
+          <h2 id="related-work">Related Work</h2>
+          <p>Code as Policies and VoxPoser use code or structured 3D representations to connect language instructions to robot control. CodeAct uses executable code as the agent’s action interface. Fast-RUA uses that interface to combine camera observations, 3D measurements, and robot motions in a persistent Python session. <a class="citation" href="#ref-code-as-policies">Code as Policies</a> <a class="citation" href="#ref-voxposer">VoxPoser</a> <a class="citation" href="#ref-codeact">CodeAct</a></p>
+          <p>Unified robot-use harnesses allow models to operate across simulators and hardware. PEAR shows that direct simulation RL improves robot-use capabilities in open models. Fast-RUA studies how dedicated 3D tools and concise demonstrations change the cost of training and running such an agent. <a class="citation" href="#ref-unified-harness">Unified Harness</a> <a class="citation" href="#ref-pear">PEAR</a></p>
+        </section>
+
+        <section class="paper-section" aria-labelledby="method">
+          <h2 id="method">Method</h2>
+
+          <h3 id="harness">3D perception and control harness</h3>
+          <p>Each episode starts with a task instruction, camera views, and a fresh Python session. On each turn, the model can write a short plan and issue one or more Python calls. The harness executes them in order and returns requested views, printed results, and execution errors. Variables persist between turns, so the model can reuse an earlier object measurement after taking a new view.</p>
+          <p><code>robot.find</code> proposes masks from an object description or an image location. <code>robot.measure</code> estimates position and dimensions from depth when available, or from silhouettes and camera geometry in RGB-only settings. The agent can then use the estimate in a motion call and look again to check the outcome.</p>
+          <figure class="paper-figure" id="figure-agent-loop">
+            <a href="./assets/paper/agent-loop.webp" aria-label="Open full-size agent loop figure">
+              <img src="./assets/paper/agent-loop.webp" width="1856" height="383" alt="The interaction loop showing camera observations, Python calls, and tool feedback entering the next model turn." loading="lazy" decoding="async">
+            </a>
+            <figcaption>Figure 2. The agent writes Python and receives execution feedback in a persistent session.</figcaption>
+          </figure>
+
+          <h3 id="supervised-fine-tuning">Supervised fine-tuning</h3>
+          <p>GPT-6 Astra collects demonstrations with the same tool interface in four simulators. We keep completed trajectories using the simulator’s terminal verdict and exclude that verdict from the model’s history. Each retained decision pairs its observation and interaction history with the teacher’s concise text and executable Python. We supervise that response with thinking mode disabled.</p>
+          <p>We co-train on visual question answering (VQA) from FineVision and LLaVA-OneVision-1.5. For each VQA example, the target is the base model’s answer and reasoning, generated with thinking enabled. Each update samples equal numbers of robot-use and VQA examples and normalizes token loss separately for the two sources before weighting them equally. <a class="citation" href="#ref-finevision">FineVision</a> <a class="citation" href="#ref-llava">LLaVA-OneVision-1.5</a></p>
+          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="sft-data-caption">
+            <table class="paper-table">
+              <caption id="sft-data-caption">Robot-use data in the SFT training split</caption>
+              <thead>
+                <tr><th scope="col">Simulator</th><th scope="col">Task settings</th><th scope="col">Trajectories</th><th scope="col">Decisions</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row"><a href="#ref-robodojo">RoboDojo</a></th><td>50</td><td>594</td><td>11,803</td></tr>
+                <tr><th scope="row"><a href="#ref-libero-pro">LIBERO-PRO</a></th><td>155</td><td>1,240</td><td>8,929</td></tr>
+                <tr><th scope="row"><a href="#ref-robotwin">RoboTwin 2.0</a></th><td>50</td><td>482</td><td>4,341</td></tr>
+                <tr><th scope="row"><a href="#ref-robocasa">RoboCasa</a></th><td>51</td><td>477</td><td>8,859</td></tr>
+              </tbody>
+              <tfoot>
+                <tr><th scope="row">Total</th><td>306</td><td>2,793</td><td>33,932</td></tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <h3 id="online-rl">Online reinforcement learning</h3>
+          <p>We initialize the policy from SFT and collect eight rollouts per sampled task and initial state across the four LIBERO suites. Each rollout gets a terminal reward of 1 for task completion or 0 otherwise. Groups containing both outcomes provide the relative reward signal for GRPO. Initial states with eight successes are sampled less frequently. The advantage is applied to the model’s generated tokens. <a class="citation" href="#ref-libero">LIBERO</a> <a class="citation" href="#ref-grpo">GRPO</a></p>
+          <figure class="paper-figure" id="figure-training-pipeline">
+            <a href="./assets/paper/training-pipeline.webp" aria-label="Open full-size training pipeline figure">
+              <img src="./assets/paper/training-pipeline.webp" width="1856" height="612" alt="A RoboDojo demonstration completes 9 minus 2 equals 7. SFT combines robot demonstrations and VQA, followed by simulation RL and real-world deployment." loading="lazy" decoding="async">
+            </a>
+            <figcaption>Figure 3. The training pipeline. A RoboDojo demonstration completes 9 − 2 = 7, followed by SFT on demonstrations and VQA, and online RL in LIBERO.</figcaption>
+          </figure>
+        </section>
+
+        <section class="paper-section" aria-labelledby="experiments">
+          <h2 id="experiments">Experiments</h2>
+
+          <h3 id="robodojo">RoboDojo General Pickup</h3>
+          <p>After SFT, Fast-RUA completes 45 of 50 layouts (90.0%) on RoboDojo General Pickup. On the 40 layouts absent from SFT, it completes 36 (90.0%). PEAR reports 71.2% on this task after RoboDojo RL. <a class="citation" href="#ref-robodojo">RoboDojo</a> <a class="citation" href="#ref-pear">PEAR</a></p>
+
+          <h3 id="robolab">Zero-shot transfer to RoboLab</h3>
+          <p>On the held-out RoboLab-120 benchmark, the Qwen3.8-27B base model with our harness achieves 20.0%. SFT reaches 42.1%, and adding LIBERO RL raises success to 50.8%. The SFT and SFT+RL checkpoints use the same 120 tasks, two seeds per task, default layouts, prompts, perception tools, and decoding settings. With the same SFT data, success rises from 18.3% at 4B parameters to 30.8% at 9B and 42.1% at 27B. <a class="citation" href="#ref-robolab">RoboLab</a></p>
+          <figure class="paper-figure" id="figure-simulation-results">
+            <a href="./assets/paper/simulation-results.webp" aria-label="Open full-size simulation results figure">
+              <img src="./assets/paper/simulation-results.webp" width="1857" height="441" alt="Bar charts for RoboDojo General Pickup, zero-shot RoboLab-120 baselines, and Qwen variants at four billion, nine billion, and twenty-seven billion parameters." loading="lazy" decoding="async">
+            </a>
+            <figcaption>Figure 4. General Pickup after SFT and transfer to RoboLab-120 across model sizes and training stages.</figcaption>
+          </figure>
+
+          <h3 id="libero">LIBERO training and inference efficiency</h3>
+          <p>Fast-RUA reaches 88.76% training success across the four LIBERO suites after 30 RL updates in about 10 hours, using approximately 650 GPU-hours. PEAR reports 74.4% for its direct-RL curve and 80.6% for the GPT-6 Astra reference at maximum reasoning effort. Fast-RUA’s per-turn decision latency is below one second, measured from submitting the observation to receiving the complete tool call. Physical execution follows that measurement. <a class="citation" href="#ref-pear">PEAR</a></p>
+          <figure class="paper-figure" id="figure-rl-efficiency">
+            <a href="./assets/paper/rl-efficiency.webp" aria-label="Open full-size rl efficiency figure">
+              <img src="./assets/paper/rl-efficiency.webp" width="1856" height="531" alt="LIBERO training success curves, mean response length on a logarithmic scale, estimated RL compute, and per-turn decision latency." loading="lazy" decoding="async">
+            </a>
+            <figcaption>Figure 5. LIBERO training curves, mean response length, estimated training compute, and decision latency.</figcaption>
+          </figure>
+
+          <h3 id="multimodal">General multimodal capabilities</h3>
+          <p>A separate Fast-RUA SFT checkpoint co-trained on robot-use and VQA examples stays within 0.1 percentage points of the base model on MMMU validation. It scores 2.27 points lower on RealWorldQA and 4.25 points lower on ERQA. <a class="citation" href="#ref-mmmu">MMMU</a> <a class="citation" href="#ref-realworldqa">RealWorldQA</a> <a class="citation" href="#ref-erqa">ERQA</a></p>
+          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="vqa-caption">
+            <table class="paper-table">
+              <caption id="vqa-caption">Multimodal evaluation accuracy (%)</caption>
+              <thead>
+                <tr><th scope="col">Model</th><th scope="col">MMMU</th><th scope="col">RealWorldQA</th><th scope="col">ERQA</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Qwen3.8-27B</th><td>80.70</td><td>84.10</td><td>68.50</td></tr>
+                <tr><th scope="row">PEAR</th><td>81.00</td><td>83.70</td><td>66.50</td></tr>
+                <tr class="paper-result"><th scope="row">Fast-RUA (SFT)</th><td>80.78</td><td>81.83</td><td>64.25</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="ablation">Ablation study</h3>
+          <p>With the 3D harness, the untrained base model rises from 5.4% to 20.0% on RoboLab-120 and from 1.6% to about 20% at update zero on LIBERO. At the same <em>xhigh</em> effort setting, direct RL with the harness reaches roughly 65% LIBERO training success after 30 updates, while the published PEAR curve is below 20% at that point. <a class="citation" href="#ref-pear">PEAR</a></p>
+          <p>Without SFT, response length rises during RL. Penalizing responses above 400 tokens shortens them but requires more updates to converge. On RoboLab, direct RL reaches 45.0% and SFT followed by RL reaches 50.8%.</p>
+        </section>
+
+        <section class="real-world" id="more-demos" aria-labelledby="demos">
+          <h2 id="demos">Real-World Demos</h2>
+          <p class="reading-width">We deploy Fast-RUA zero-shot on a Franka Research 3 with external and wrist-mounted RGB-D cameras. The agent uses the same Python perception and control interface as in simulation and trains without real-robot data. Across ten trials per task, Fast-RUA succeeds in 35 of 50 trials (70%). The Qwen3.8-27B base model with the same harness succeeds in 5 of 50 trials (10%).</p>
+          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="real-caption">
+            <table class="paper-table">
+              <caption id="real-caption">Zero-shot real-robot success rates</caption>
+              <thead>
+                <tr><th scope="col">Task</th><th scope="col">Qwen3.8-27B + harness</th><th scope="col">Fast-RUA</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Color-matched drawers</th><td>0%</td><td>50%</td></tr>
+                <tr><th scope="row">Tube sorting</th><td>10%</td><td>80%</td></tr>
+                <tr><th scope="row">Marker in a cup</th><td>20%</td><td>70%</td></tr>
+                <tr><th scope="row">Tree handover</th><td>10%</td><td>70%</td></tr>
+                <tr><th scope="row">Tile equation</th><td>10%</td><td>80%</td></tr>
+              </tbody>
+              <tfoot>
+                <tr><th scope="row">Overall</th><td>10%</td><td>70%</td></tr>
+              </tfoot>
+            </table>
+          </div>
+          <section class="demo-section" aria-labelledby="evaluation">
+            <h3 id="evaluation">Evaluation tasks</h3>
+            <p class="reading-width">These five tasks are the real-robot benchmark in the paper, spanning sorting, handover and arithmetic with number tiles.</p>
+            <div class="demo-viewer" data-demo-viewer="evaluation">
+              <figure class="demo-clip" id="demo-drawers">
+                <video controls muted playsinline preload="none" width="1920" height="1080"
+                       aria-labelledby="demo-drawers-title" poster="./assets/demos/colored-drawers.jpg">
+                  <source src="./assets/demos/colored-drawers.webm" type="video/webm">
+                  <source src="./assets/demos/colored-drawers.mp4" type="video/mp4">
+                </video>
+                <figcaption>
+                  <div>
+                    <strong id="demo-drawers-title" class="demo-title">Color-matched drawers</strong>
+                    <p>The robot sorts blocks into drawers of the same color and closes both drawers.</p>
+                  </div>
+                  <time datetime="PT2M58S">2:58</time>
+                </figcaption>
+              </figure>
+              <figure class="demo-clip" id="demo-tube-sorting">
+                <video controls muted playsinline preload="none" width="1920" height="1080"
+                       aria-labelledby="demo-tube-sorting-title" poster="./assets/demos/color-sorting.jpg">
+                  <source src="./assets/demos/color-sorting.webm" type="video/webm">
+                  <source src="./assets/demos/color-sorting.mp4" type="video/mp4">
+                </video>
+                <figcaption>
+                  <div>
+                    <strong id="demo-tube-sorting-title" class="demo-title">Tube sorting</strong>
+                    <p>The robot sorts the tubes into two bins by cap color.</p>
+                  </div>
+                  <time datetime="PT1M28S">1:28</time>
+                </figcaption>
+              </figure>
+              <figure class="demo-clip" id="demo-pen">
+                <video controls muted playsinline preload="none" width="1080" height="1920"
+                       aria-labelledby="demo-pen-title" poster="./assets/demos/pen-holder.jpg">
+                  <source src="./assets/demos/pen-holder.webm" type="video/webm">
+                  <source src="./assets/demos/pen-holder.mp4" type="video/mp4">
+                </video>
+                <figcaption>
+                  <div>
+                    <strong id="demo-pen-title" class="demo-title">Marker in a cup</strong>
+                    <p>The robot picks up the marker, turns it upright and places it inside the cup.</p>
+                  </div>
+                  <time datetime="PT33S">0:33</time>
+                </figcaption>
+              </figure>
+              <figure class="demo-clip" id="demo-tree">
+                <video controls muted playsinline preload="none" width="1080" height="1920"
+                       aria-labelledby="demo-tree-title" poster="./assets/demos/christmas-tree.jpg">
+                  <source src="./assets/demos/christmas-tree.webm" type="video/webm">
+                  <source src="./assets/demos/christmas-tree.mp4" type="video/mp4">
+                </video>
+                <figcaption>
+                  <div>
+                    <strong id="demo-tree-title" class="demo-title">Tree handover</strong>
+                    <p>The robot lifts the miniature Christmas tree upright and presents it for the recipient to take.</p>
+                  </div>
+                  <time datetime="PT42S">0:42</time>
+                </figcaption>
+              </figure>
+              <figure class="demo-clip" id="demo-tile-equation">
+                <video controls muted playsinline preload="none" width="1280" height="720"
+                       aria-labelledby="demo-tile-equation-title" poster="./assets/demos/tile-equation.jpg">
+                  <source src="./assets/demos/tile-equation.webm" type="video/webm">
+                  <source src="./assets/demos/tile-equation.mp4" type="video/mp4">
+                </video>
+                <figcaption>
+                  <div>
+                    <strong id="demo-tile-equation-title" class="demo-title">Tile equation</strong>
+                    <p>The robot selects the green 3 and places it in the blank to complete 5 + 3 = 8.</p>
+                  </div>
+                  <time datetime="PT37S">0:37</time>
+                </figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <section class="paper-section challenge-section" aria-labelledby="challenge-tasks">
+            <h3 id="challenge-tasks">Challenge tasks</h3>
+            <p>In the <a href="#reasoning">reasoning demos</a>, Fast-RUA reads a handwritten radical equation, solves for <var>x</var>, derives a writing frame from the board, and writes the solution with a marker. It also completes a three-disk Tower of Hanoi in seven moves over about 3.5 minutes. These two demonstrations are qualitative.</p>
+            <figure class="paper-figure" id="figure-real-world-trajectories">
+              <a href="./assets/paper/real-world-trajectories.webp" aria-label="Open full-size real world trajectories figure">
+                <img src="./assets/paper/real-world-trajectories.webp" width="1600" height="1998" alt="Seven physical robot trajectories, including solving a handwritten equation, solving Tower of Hanoi, and all five quantitative tasks." loading="lazy" decoding="async">
+              </a>
+              <figcaption>Figure 6. Two qualitative challenges and five tasks in the zero-shot real-robot evaluation.</figcaption>
+            </figure>
+          </section>
+        </section>
+
+        <section class="paper-section" aria-labelledby="conclusion">
+          <h2 id="conclusion">Conclusion</h2>
+          <p>Fast-RUA combines model-written Python with 3D perception and control tools. Concise supervised demonstrations, visual question answering co-training, and simulation RL let the open-weight agent make sub-second decisions and transfer to held-out simulated tasks and physical manipulation.</p>
+        </section>
+
+        <section class="paper-section" aria-labelledby="limitations">
+          <h2 id="limitations">Limitations and Future Work</h2>
+          <ul class="paper-list">
+            <li><strong>Fixed reasoning budget.</strong> Thinking is disabled during robot use. Hard planning and recovery may benefit from allowing deeper reasoning on selected turns.</li>
+            <li><strong>Control frequency.</strong> Discrete Python calls suit multi-step manipulation. High-frequency force control and dexterous tasks may need dedicated low-level skills.</li>
+            <li><strong>Perception quality.</strong> Depth reliability and calibration affect measurements, especially on reflective surfaces and under occlusion.</li>
+          </ul>
+        </section>
+
+        <section class="paper-section" aria-labelledby="references">
+          <h2 id="references">References</h2>
+          <ul class="paper-list references-list">
+            <li id="ref-code-as-policies"><a href="https://arxiv.org/abs/2209.07753">Code as Policies: Language Model Programs for Embodied Control</a></li>
+            <li id="ref-voxposer"><a href="https://proceedings.mlr.press/v229/huang23b.html">VoxPoser: Composable 3D Value Maps for Robotic Manipulation with Language Models</a></li>
+            <li id="ref-codeact"><a href="https://proceedings.mlr.press/v235/wang24h.html">Executable Code Actions Elicit Better LLM Agents</a></li>
+            <li id="ref-unified-harness"><a href="https://arxiv.org/abs/2611.01560">Democratizing Robot-Use Agents: A Unified Harness with Open Models</a></li>
+            <li id="ref-pear"><a href="https://arxiv.org/abs/2611.18562">PEAR</a></li>
+            <li id="ref-qwen"><a href="https://huggingface.co/Qwen/Qwen3.8-27B">Qwen3.8-27B model card</a></li>
+            <li id="ref-robodojo"><a href="https://arxiv.org/abs/2607.04434">RoboDojo</a></li>
+            <li id="ref-libero-pro"><a href="https://arxiv.org/abs/2510.03827">LIBERO-PRO</a></li>
+            <li id="ref-robotwin"><a href="https://arxiv.org/abs/2506.18088">RoboTwin 2.0</a></li>
+            <li id="ref-robocasa"><a href="https://arxiv.org/abs/2603.04356">RoboCasa365</a></li>
+            <li id="ref-libero"><a href="https://arxiv.org/abs/2306.03310">LIBERO</a></li>
+            <li id="ref-robolab"><a href="https://arxiv.org/abs/2604.09860">RoboLab</a></li>
+            <li id="ref-finevision"><a href="https://arxiv.org/abs/2510.17269">FineVision</a></li>
+            <li id="ref-llava"><a href="https://arxiv.org/abs/2509.23661">LLaVA-OneVision-1.5</a></li>
+            <li id="ref-grpo"><a href="https://arxiv.org/abs/2402.03300">DeepSeekMath</a> (GRPO)</li>
+            <li id="ref-mmmu"><a href="https://arxiv.org/abs/2311.16502">MMMU</a></li>
+            <li id="ref-realworldqa"><a href="https://huggingface.co/datasets/xai-org/RealworldQA">RealWorldQA</a></li>
+            <li id="ref-erqa"><a href="https://arxiv.org/abs/2503.20020">Gemini Robotics</a> (ERQA)</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
