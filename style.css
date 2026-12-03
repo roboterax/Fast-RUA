@@ -264,9 +264,9 @@ h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin
 .figure-full-size { display: none; }
 .paper-figure--portrait { max-width: min(38rem, 69ch); }
 .showcase-teaser {
-  max-width: 78ch;
+  max-width: none;
   margin-top: clamp(1.5rem, 3.35vw, 2.65rem);
-  margin-inline-start: calc(var(--contents-width) + var(--article-gutter));
+  margin-inline-start: var(--contents-width);
 }
 
 .table-scroll {
