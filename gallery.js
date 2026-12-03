@@ -133,27 +133,6 @@ for (const viewer of document.querySelectorAll("[data-demo-viewer]")) {
     video.after(rateBadge);
     video.addEventListener("ratechange", showRate);
     showRate();
-    const timeline = document.createElement("progress");
-    timeline.className = "clip-timeline";
-    timeline.value = 0;
-    timeline.setAttribute("aria-hidden", "true");
-    panel.querySelector(".demo-media").after(timeline);
-    const clock = document.createElement("span");
-    clock.className = "clip-clock";
-    const duration = panel.querySelector("figcaption time");
-    duration.before(clock);
-    function updateClock() {
-      const seconds = Math.floor(video.currentTime);
-      const elapsed = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-      clock.textContent = elapsed + " / " + duration.textContent;
-      if (Number.isFinite(video.duration) && video.duration > 0) {
-        timeline.max = video.duration;
-        timeline.value = video.currentTime;
-      }
-    }
-    video.addEventListener("loadedmetadata", updateClock);
-    video.addEventListener("timeupdate", updateClock);
-    updateClock();
     video.addEventListener("play", () => {
       if (playingDemo && playingDemo !== video) playingDemo.pause();
       playingDemo = video;
