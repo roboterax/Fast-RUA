@@ -115,37 +115,6 @@ for (const viewer of document.querySelectorAll("[data-demo-viewer]")) {
   });
 
   viewer.prepend(tabs);
-  const portraits = panels.filter(panel => {
-    const video = panel.querySelector("video");
-    return video.height > video.width;
-  });
-  if (portraits.length === 2) {
-    portraits.forEach((panel, side) => {
-      const other = portraits[1 - side];
-      const otherTab = document.getElementById(other.getAttribute("aria-labelledby"));
-      const preview = document.createElement("button");
-      preview.type = "button";
-      preview.className = "portrait-preview";
-      preview.setAttribute("aria-label", "Watch " + other.querySelector(".demo-title").textContent);
-      const still = document.createElement("span");
-      still.className = "portrait-still";
-      const otherVideo = other.querySelector("video");
-      const fullPoster = new Image(otherVideo.width, otherVideo.height);
-      fullPoster.src = otherVideo.poster;
-      fullPoster.alt = "";
-      fullPoster.decoding = "async";
-      still.append(fullPoster);
-      preview.append(still, otherTab.querySelector(".demo-tab-label").cloneNode(true));
-      preview.addEventListener("click", () => {
-        otherTab.click();
-        otherVideo.focus({ preventScroll: true });
-        otherVideo.play().catch(() => {});
-      });
-      panel.classList.add("portrait-pair");
-      if (side === 1) panel.classList.add("portrait-on-right");
-      panel.querySelector("figcaption").before(preview);
-    });
-  }
   const fromAnchor = (anchor = location.hash.slice(1)) => {
     const id = firstPanelByGroup.get(anchor) ?? anchor;
     return panels.findIndex(panel => panel.id === id);
