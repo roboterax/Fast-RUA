@@ -7,7 +7,7 @@
   <meta name="author" content="RobotEra RUA Team">
   <title>Fast-RUA · Post-Training a Real-Time Robot-Use Agent</title>
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon.png">
-  <link rel="stylesheet" href="./style.css?v=single-portrait">
+  <link rel="stylesheet" href="./style.css?v=demo-focus">
   <script defer src="./gallery.js?v=single-portrait"></script>
 </head>
 <body id="top">
@@ -167,7 +167,10 @@
         <a href="./assets/paper/fast-rua-overview.webp" aria-label="Open full-size fast rua overview figure">
           <img src="./assets/paper/fast-rua-overview.webp" width="1856" height="889" alt="Overview of the Fast-RUA simulation post-training and transfer to the physical Franka robot, with simulation and efficiency results." loading="lazy" decoding="async">
         </a>
-        <figcaption>Figure 1. Fast-RUA learns robot use in simulation and runs locally on physical hardware.</figcaption>
+        <figcaption>
+          <span>Figure 1. Fast-RUA learns robot use in simulation and runs locally on physical hardware.</span>
+          <a class="figure-full-size" href="./assets/paper/fast-rua-overview.webp" aria-label="View full size, Figure 1">View full size</a>
+        </figcaption>
       </figure>
     </div>
 
@@ -219,7 +222,10 @@
             <a href="./assets/paper/agent-loop.webp" aria-label="Open full-size agent loop figure">
               <img src="./assets/paper/agent-loop.webp" width="1856" height="383" alt="The interaction loop showing camera observations, Python calls, and tool feedback entering the next model turn." loading="lazy" decoding="async">
             </a>
-            <figcaption>Figure 2. The agent writes Python and receives execution feedback in a persistent session.</figcaption>
+            <figcaption>
+              <span>Figure 2. The agent writes Python and receives execution feedback in a persistent session.</span>
+              <a class="figure-full-size" href="./assets/paper/agent-loop.webp" aria-label="View full size, Figure 2">View full size</a>
+            </figcaption>
           </figure>
 
           <h3 id="supervised-fine-tuning">Supervised fine-tuning</h3>
@@ -249,7 +255,10 @@
             <a href="./assets/paper/training-pipeline.webp" aria-label="Open full-size training pipeline figure">
               <img src="./assets/paper/training-pipeline.webp" width="1856" height="612" alt="A RoboDojo demonstration completes 9 minus 2 equals 7. SFT combines robot demonstrations and VQA, followed by simulation RL and real-world deployment." loading="lazy" decoding="async">
             </a>
-            <figcaption>Figure 3. The training pipeline. A RoboDojo demonstration completes 9 − 2 = 7, followed by SFT on demonstrations and VQA, and online RL in LIBERO.</figcaption>
+            <figcaption>
+              <span>Figure 3. The training pipeline. A RoboDojo demonstration completes 9 − 2 = 7, followed by SFT on demonstrations and VQA, and online RL in LIBERO.</span>
+              <a class="figure-full-size" href="./assets/paper/training-pipeline.webp" aria-label="View full size, Figure 3">View full size</a>
+            </figcaption>
           </figure>
         </section>
 
@@ -265,7 +274,10 @@
             <a href="./assets/paper/simulation-results.webp" aria-label="Open full-size simulation results figure">
               <img src="./assets/paper/simulation-results.webp" width="1857" height="441" alt="Bar charts for RoboDojo General Pickup, zero-shot RoboLab-120 baselines, and Qwen variants at four billion, nine billion, and twenty-seven billion parameters." loading="lazy" decoding="async">
             </a>
-            <figcaption>Figure 4. General Pickup after SFT and transfer to RoboLab-120 across model sizes and training stages.</figcaption>
+            <figcaption>
+              <span>Figure 4. General Pickup after SFT and transfer to RoboLab-120 across model sizes and training stages.</span>
+              <a class="figure-full-size" href="./assets/paper/simulation-results.webp" aria-label="View full size, Figure 4">View full size</a>
+            </figcaption>
           </figure>
 
           <h3 id="libero">LIBERO training and inference efficiency</h3>
@@ -274,7 +286,10 @@
             <a href="./assets/paper/rl-efficiency.webp" aria-label="Open full-size rl efficiency figure">
               <img src="./assets/paper/rl-efficiency.webp" width="1856" height="531" alt="LIBERO training success curves, mean response length on a logarithmic scale, estimated RL compute, and per-turn decision latency." loading="lazy" decoding="async">
             </a>
-            <figcaption>Figure 5. LIBERO training curves, mean response length, estimated training compute, and decision latency.</figcaption>
+            <figcaption>
+              <span>Figure 5. LIBERO training curves, mean response length, estimated training compute, and decision latency.</span>
+              <a class="figure-full-size" href="./assets/paper/rl-efficiency.webp" aria-label="View full size, Figure 5">View full size</a>
+            </figcaption>
           </figure>
 
           <h3 id="multimodal">General multimodal capabilities</h3>
@@ -326,7 +341,10 @@
               <a href="./assets/paper/real-world-trajectories.webp" aria-label="Open full-size real world trajectories figure">
                 <img src="./assets/paper/real-world-trajectories.webp" width="1600" height="1998" alt="Seven physical robot trajectories, including solving a handwritten equation, solving Tower of Hanoi, and all five quantitative tasks." loading="lazy" decoding="async">
               </a>
-              <figcaption>Figure 6. Two qualitative challenges and five tasks in the zero-shot real-robot evaluation.</figcaption>
+              <figcaption>
+                <span>Figure 6. Two qualitative challenges and five tasks in the zero-shot real-robot evaluation.</span>
+                <a class="figure-full-size" href="./assets/paper/real-world-trajectories.webp" aria-label="View full size, Figure 6">View full size</a>
+              </figcaption>
             </figure>
           </section>
         </section>
