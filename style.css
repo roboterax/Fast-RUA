@@ -31,6 +31,8 @@
   --video-bg: #202c34;
   --display: "Source Serif 4", Georgia, serif;
   --rail: clamp(13rem, 21vw, 17.25rem);
+  --contents-width: 11.5rem;
+  --article-gutter: clamp(1.75rem, 3.25vw, 2.75rem);
   --gutter: clamp(1.35rem, 3vw, 2.75rem);
   font: 16px/1.65 "Instrument Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
@@ -81,8 +83,8 @@ a { color: inherit; }
 .page {
   width: min(100% - 3rem, 72rem);
   display: grid;
-  grid-template-columns: 11.5rem minmax(0, 1fr);
-  gap: clamp(1.75rem, 3.25vw, 2.75rem);
+  grid-template-columns: var(--contents-width) minmax(0, 1fr);
+  gap: var(--article-gutter);
   margin-inline: auto;
   border-top: 1px solid var(--line);
 }
@@ -215,11 +217,13 @@ h2 { font-size: clamp(1.55rem, 2.75vw, 2.15rem); font-weight: 730; }
 .article h2 { font: 500 clamp(1.85rem, 3.2vw, 2.7rem)/1.13 var(--display); letter-spacing: -.04em; }
 h3 { font-size: clamp(1.2rem, 2vw, 1.55rem); font-weight: 700; }
 h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin-top: 5.2rem; }
-.abstract p, .reading-width, .paper-section p {
+.abstract p, .reading-width, .paper-section p, .paper-figure {
+  font-size: 1.025rem;
   max-width: 69ch;
+}
+.abstract p, .reading-width, .paper-section p {
   margin: .78rem 0 0;
   color: var(--muted);
-  font-size: 1.025rem;
   line-height: 1.75;
 }
 
@@ -243,7 +247,6 @@ h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin
 .citation + .citation { margin-left: .36em; }
 
 .paper-figure {
-  max-width: 47rem;
   margin: 1.35rem 0 0;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -259,11 +262,10 @@ h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin
   line-height: 1.52;
 }
 .figure-full-size { display: none; }
-.paper-figure--chart { max-width: 54rem; }
-.paper-figure--portrait { max-width: 38rem; }
+.paper-figure--portrait { max-width: min(38rem, 69ch); }
 .showcase-teaser {
-  max-width: 64rem;
-  margin: clamp(1.5rem, 3.35vw, 2.65rem) auto 0;
+  margin-top: clamp(1.5rem, 3.35vw, 2.65rem);
+  margin-inline-start: calc(var(--contents-width) + var(--article-gutter));
 }
 
 .table-scroll {
@@ -479,6 +481,7 @@ h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin
 }
 
 @media (max-width: 850px) {
+  .showcase-teaser { margin-inline-start: 0; }
   .page { display: block; }
   .contents { position: static; max-height: none; padding: .2rem 0; border-bottom: 1px solid var(--line); }
   .contents summary { margin-bottom: 0; padding-right: .2rem; }
