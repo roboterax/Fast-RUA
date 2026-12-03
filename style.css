@@ -135,12 +135,21 @@ main { min-width: 0; padding-bottom: clamp(2.75rem, 6vw, 5.5rem); }
 
 .article-header h1 span { white-space: nowrap; }
 .article-title-name {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: .28em;
   margin-bottom: .38rem;
   color: #b80000;
   font-size: clamp(1.45rem, 3vw, 2.35rem);
   font-weight: 780;
   letter-spacing: -.04em;
+}
+.article-title-name::before {
+  content: "";
+  width: .68em;
+  height: .91em;
+  background: var(--yellow);
+  clip-path: polygon(55% 0, 100% 0, 65% 39%, 95% 39%, 21% 100%, 38% 56%, 0 56%);
 }
 
 .article-meta {
