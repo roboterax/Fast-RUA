@@ -329,6 +329,13 @@ h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin
   gap: .9rem;
 }
 
+.demo-more {
+  margin: 0;
+  color: var(--muted);
+  font-size: .85rem;
+  line-height: 1.5;
+}
+.demo-viewer:has(> .demo-tabs) > .demo-more { grid-column: 1; grid-row: 3; }
 .demo-group { display: grid; gap: .85rem; }
 .demo-group-title { color: var(--blue-deep); font-size: .95rem; font-weight: 720; }
 .demo-viewer:has(> .demo-tabs) > .demo-clip { grid-column: 1; grid-row: 1; }
@@ -460,9 +467,12 @@ h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin
 @media (min-width: 761px) {
   .demo-viewer:has(> .demo-tabs) {
     grid-template-columns: minmax(0, 1fr) var(--rail);
-    gap: var(--gutter);
+    grid-template-rows: auto 1fr;
+    gap: .75rem var(--gutter);
     align-items: start;
   }
+  .demo-viewer:has(> .demo-tabs) > .demo-clip { grid-row: 1 / 3; }
+  .demo-viewer:has(> .demo-tabs) > .demo-more { grid-column: 2; grid-row: 2; }
   .demo-tabs { grid-column: 2; grid-row: 1; }
   .demo-tab-group { grid-template-columns: minmax(0, 1fr); gap: .37rem; }
   .demo-tab {
