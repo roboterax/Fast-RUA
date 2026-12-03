@@ -369,7 +369,8 @@ h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin
 }
 
 .demo-media { position: relative; overflow: hidden; border-radius: 3px; }
-.demo-media:has(video[height="1920"]) { width: min(100%, 20.5rem); margin-inline: auto; }
+.demo-media:where(:has(video[height="1920"])) { width: min(100%, 24rem, 41svh); margin-inline: auto; }
+.portrait-preview { display: none; }
 .demo-rate {
   position: absolute;
   top: clamp(.45rem, 1vw, .8rem);
@@ -446,6 +447,55 @@ h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin
 .demo-tab-label time { color: var(--muted); font-size: .78rem; font-weight: 560; font-variant-numeric: tabular-nums; }
 
 @media (min-width: 761px) {
+  .portrait-pair { --active-column: 1; --preview-column: 2; }
+  .portrait-pair:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(.7rem, 1.35vw, 1.25rem);
+    width: min(100%, 86svh);
+    margin-inline: auto;
+    align-content: start;
+  }
+  .portrait-on-right { --active-column: 2; --preview-column: 1; }
+  .portrait-pair .demo-media {
+    grid-area: 1 / var(--active-column);
+    width: 100%;
+  }
+  .portrait-pair figcaption { grid-area: 2 / var(--active-column); }
+  .demo-viewer:has(> .demo-tabs) .portrait-pair .demo-title { display: block; }
+  .portrait-preview {
+    grid-area: 1 / var(--preview-column) / span 2;
+    align-self: start;
+    display: grid;
+    gap: .65rem;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    color: var(--ink);
+    background: transparent;
+    font: 600 .91rem/1.5 "Instrument Sans", sans-serif;
+    text-align: left;
+    cursor: pointer;
+  }
+  .portrait-preview:focus-visible { outline-offset: -2px; }
+  .portrait-still { position: relative; display: block; }
+  .portrait-still img { display: block; width: 100%; height: auto; aspect-ratio: 9/16; border-radius: 3px; }
+  .portrait-still::after {
+    content: "▶";
+    position: absolute;
+    inset: auto auto .8rem .8rem;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    color: var(--ink);
+    background: #fff;
+    font: .85rem/1 sans-serif;
+  }
+  .portrait-preview:is(:hover, :focus-visible) .portrait-still::after { background: var(--yellow-pale); }
+  .portrait-preview .demo-tab-label { display: flex; align-items: baseline; justify-content: space-between; }
+  .demo-viewer:has(> .demo-tabs) .portrait-pair .portrait-preview time { display: inline; background: transparent; }
   .demo-viewer:has(> .demo-tabs) {
     grid-template-columns: minmax(0, 1fr) var(--rail);
     gap: var(--gutter);

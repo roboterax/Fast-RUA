@@ -115,15 +115,44 @@ for (const viewer of document.querySelectorAll("[data-demo-viewer]")) {
   });
 
   viewer.prepend(tabs);
-  const fromAnchor = () => {
-    const anchor = location.hash.slice(1);
+  const portraits = panels.filter(panel => {
+    const video = panel.querySelector("video");
+    return video.height > video.width;
+  });
+  if (portraits.length === 2) {
+    portraits.forEach((panel, side) => {
+      const other = portraits[1 - side];
+      const otherTab = document.getElementById(other.getAttribute("aria-labelledby"));
+      const preview = document.createElement("button");
+      preview.type = "button";
+      preview.className = "portrait-preview";
+      preview.setAttribute("aria-label", "Watch " + other.querySelector(".demo-title").textContent);
+      const still = document.createElement("span");
+      still.className = "portrait-still";
+      still.append(otherTab.querySelector("img").cloneNode());
+      preview.append(still, otherTab.querySelector(".demo-tab-label").cloneNode(true));
+      preview.addEventListener("click", () => {
+        otherTab.click();
+        const video = other.querySelector("video");
+        video.focus({ preventScroll: true });
+        video.play().catch(() => {});
+      });
+      panel.classList.add("portrait-pair");
+      if (side === 1) panel.classList.add("portrait-on-right");
+      panel.querySelector("figcaption").before(preview);
+    });
+  }
+  const fromAnchor = (anchor = location.hash.slice(1)) => {
     const id = firstPanelByGroup.get(anchor) ?? anchor;
     return panels.findIndex(panel => panel.id === id);
   };
-  const initial = fromAnchor();
+  const initial = fromAnchor(location.hash.slice(1) || new URLSearchParams(location.search).get("demo"));
   select(Math.max(0, initial));
   if (initial >= 0) {
-    window.addEventListener("load", () => panels[initial].scrollIntoView(), { once: true });
+    const scrollTarget = location.hash ? panels[initial] : document.getElementById(viewer.dataset.demoViewer);
+    window.addEventListener("load", () => {
+      document.fonts.ready.then(() => scrollTarget.scrollIntoView({ block: "start" }));
+    }, { once: true });
   }
   for (const panel of panels) {
     const video = panel.querySelector("video");
