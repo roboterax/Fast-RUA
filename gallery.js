@@ -82,11 +82,11 @@ for (const viewer of document.querySelectorAll("[data-demo-viewer]")) {
     button.id = panel.id + "-tab";
     const video = panel.querySelector("video");
     const preview = document.createElement("img");
-    preview.src = video.poster;
+    preview.src = video.dataset.thumbnail || video.poster;
     preview.alt = "";
     preview.decoding = "async";
-    preview.width = video.width;
-    preview.height = video.height;
+    preview.width = 294;
+    preview.height = 180;
 
     const label = document.createElement("span");
     label.className = "demo-tab-label";
@@ -129,13 +129,17 @@ for (const viewer of document.querySelectorAll("[data-demo-viewer]")) {
       preview.setAttribute("aria-label", "Watch " + other.querySelector(".demo-title").textContent);
       const still = document.createElement("span");
       still.className = "portrait-still";
-      still.append(otherTab.querySelector("img").cloneNode());
+      const otherVideo = other.querySelector("video");
+      const fullPoster = new Image(otherVideo.width, otherVideo.height);
+      fullPoster.src = otherVideo.poster;
+      fullPoster.alt = "";
+      fullPoster.decoding = "async";
+      still.append(fullPoster);
       preview.append(still, otherTab.querySelector(".demo-tab-label").cloneNode(true));
       preview.addEventListener("click", () => {
         otherTab.click();
-        const video = other.querySelector("video");
-        video.focus({ preventScroll: true });
-        video.play().catch(() => {});
+        otherVideo.focus({ preventScroll: true });
+        otherVideo.play().catch(() => {});
       });
       panel.classList.add("portrait-pair");
       if (side === 1) panel.classList.add("portrait-on-right");
