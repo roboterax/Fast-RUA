@@ -5,21 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Fast-RUA: Post-Training a Real-Time Robot-Use Agent. Method, experiments, and seven Franka Research 3 demonstrations with recorded model replies and Python code.">
   <title>Fast-RUA · Post-Training a Real-Time Robot-Use Agent</title>
-  <link rel="stylesheet" href="./style.css?v=paper-sections">
-  <script defer src="./gallery.js?v=paper-article"></script>
+  <link rel="stylesheet" href="./style.css?v=demo-showcase">
+  <script defer src="./gallery.js?v=demo-showcase"></script>
 </head>
 <body id="top">
   <header class="masthead">
     <div class="masthead-inner">
       <a class="wordmark" href="#top">Fast-RUA</a>
-      <a class="masthead-demos" href="#reasoning">Watch demos</a>
+      <nav class="masthead-nav" aria-label="Project">
+        <a class="masthead-demos" href="#reasoning">Watch demos</a>
+        <a href="#abstract">Read the article</a>
+      </nav>
     </div>
   </header>
 
   <main id="main">
     <div class="showcase">
       <header class="article-header">
-        <h1><span>Post-Training</span> a <span>Real-Time</span> <span>Robot-Use</span> Agent</h1>
+        <h1><span>Post-Training</span> a <span>Real-Time</span> <span>Robot-Use Agent</span></h1>
       </header>
 
       <section class="reasoning-showcase" aria-labelledby="reasoning">
@@ -55,6 +58,12 @@
           </figure>
         </div>
       </section>
+
+      <ul class="showcase-results" aria-label="Selected paper results">
+        <li><a href="#libero"><strong>&lt;1 s</strong><span>Per-turn decision latency</span></a></li>
+        <li><a href="#robolab"><strong>50.8%</strong><span>Zero-shot on RoboLab-120</span></a></li>
+        <li><a href="#demos"><strong>70%</strong><span>Real-world success (35/50)</span></a></li>
+      </ul>
     </div>
 
     <div class="page">
