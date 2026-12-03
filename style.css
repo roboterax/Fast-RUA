@@ -217,7 +217,7 @@ h2 { font-size: clamp(1.55rem, 2.75vw, 2.15rem); font-weight: 730; }
 .article h2 { font: 500 clamp(1.85rem, 3.2vw, 2.7rem)/1.13 var(--display); letter-spacing: -.04em; }
 h3 { font-size: clamp(1.2rem, 2vw, 1.55rem); font-weight: 700; }
 h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin-top: 5.2rem; }
-.abstract p, .reading-width, .paper-section p, .paper-figure {
+.abstract p, .reading-width, .paper-section p, .paper-figure, .table-scroll, .contributions-list {
   font-size: 1.025rem;
   max-width: 69ch;
 }
@@ -264,6 +264,7 @@ h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin
 .figure-full-size { display: none; }
 .paper-figure--portrait { max-width: min(38rem, 69ch); }
 .showcase-teaser {
+  max-width: 78ch;
   margin-top: clamp(1.5rem, 3.35vw, 2.65rem);
   margin-inline-start: calc(var(--contents-width) + var(--article-gutter));
 }
@@ -315,7 +316,7 @@ h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin
   border-bottom: 1px solid var(--line);
 }
 .contributions-list dt { color: var(--blue-deep); font-size: .92rem; font-weight: 700; }
-.contributions-list dd { margin: 0; }
+.contributions-list dd { margin: 0; font-size: 1rem; }
 .contributions-list dd span { white-space: nowrap; }
 .contributions-list sup, .contributor-note sup { color: var(--yellow-deep); font-weight: 700; }
 .paper-section .contributor-note { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; font-size: .86rem; }
@@ -481,7 +482,7 @@ h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin
 }
 
 @media (max-width: 850px) {
-  .showcase-teaser { margin-inline-start: 0; }
+  .showcase-teaser { max-width: 69ch; margin-inline-start: 0; }
   .page { display: block; }
   .contents { position: static; max-height: none; padding: .2rem 0; border-bottom: 1px solid var(--line); }
   .contents summary { margin-bottom: 0; padding-right: .2rem; }
@@ -528,5 +529,5 @@ h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin
   .demo-tab-group { gap: .44rem; }
   .demo-tab { grid-template-columns: clamp(2.2rem, 11vw, 3.4rem) minmax(0,1fr); gap: .45rem; font-size: .8rem; line-height: 1.25; }
   .demo-clip figcaption { padding: .55rem 0 0; }
-  .paper-table th, .paper-table td { padding-inline: .6rem; }
+  .paper-table th, .paper-table td { padding-inline: clamp(.3rem, 1.65vw, .6rem); }
 }
