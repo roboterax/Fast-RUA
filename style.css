@@ -243,6 +243,7 @@ h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin
 .citation + .citation { margin-left: .36em; }
 
 .paper-figure {
+  max-width: 47rem;
   margin: 1.35rem 0 0;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -258,7 +259,12 @@ h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin
   line-height: 1.52;
 }
 .figure-full-size { display: none; }
-.paper-figure.showcase-teaser { margin-top: clamp(1.5rem, 3.35vw, 2.65rem); }
+.paper-figure--chart { max-width: 54rem; }
+.paper-figure--portrait { max-width: 38rem; }
+.showcase-teaser {
+  max-width: 64rem;
+  margin: clamp(1.5rem, 3.35vw, 2.65rem) auto 0;
+}
 
 .table-scroll {
   margin-top: 1.25rem;

@@ -7,7 +7,7 @@
   <meta name="author" content="RobotEra RUA Team">
   <title>Fast-RUA · Post-Training a Real-Time Robot-Use Agent</title>
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon.png">
-  <link rel="stylesheet" href="./style.css?v=demo-focus">
+  <link rel="stylesheet" href="./style.css?v=figure-widths">
   <script defer src="./gallery.js?v=single-portrait"></script>
 </head>
 <body id="top">
@@ -270,7 +270,7 @@
 
           <h3 id="robolab">Zero-shot transfer to RoboLab</h3>
           <p>On the held-out RoboLab-120 benchmark, the Qwen3.8-27B base model with our harness achieves 20.0%. SFT reaches 42.1%, and adding LIBERO RL raises success to 50.8%. The SFT and SFT+RL checkpoints use the same 120 tasks, two seeds per task, default layouts, prompts, perception tools, and decoding settings. With the same SFT data, success rises from 18.3% at 4B parameters to 30.8% at 9B and 42.1% at 27B. <a class="citation" href="#ref-robolab">RoboLab</a></p>
-          <figure class="paper-figure" id="figure-simulation-results">
+          <figure class="paper-figure paper-figure--chart" id="figure-simulation-results">
             <a href="./assets/paper/simulation-results.webp" aria-label="Open full-size simulation results figure">
               <img src="./assets/paper/simulation-results.webp" width="1857" height="441" alt="Bar charts for RoboDojo General Pickup, zero-shot RoboLab-120 baselines, and Qwen variants at four billion, nine billion, and twenty-seven billion parameters." loading="lazy" decoding="async">
             </a>
@@ -282,7 +282,7 @@
 
           <h3 id="libero">LIBERO training and inference efficiency</h3>
           <p>Fast-RUA reaches 88.76% training success across the four LIBERO suites after 30 RL updates in about 10 hours, using approximately 650 GPU-hours. PEAR reports 74.4% for its direct-RL curve and 80.6% for the GPT-6 Astra reference at maximum reasoning effort. Fast-RUA’s per-turn decision latency is below one second, measured from submitting the observation to receiving the complete tool call. Physical execution follows that measurement. <a class="citation" href="#ref-pear">PEAR</a></p>
-          <figure class="paper-figure" id="figure-rl-efficiency">
+          <figure class="paper-figure paper-figure--chart" id="figure-rl-efficiency">
             <a href="./assets/paper/rl-efficiency.webp" aria-label="Open full-size rl efficiency figure">
               <img src="./assets/paper/rl-efficiency.webp" width="1856" height="531" alt="LIBERO training success curves, mean response length on a logarithmic scale, estimated RL compute, and per-turn decision latency." loading="lazy" decoding="async">
             </a>
@@ -337,7 +337,7 @@
           <section class="paper-section challenge-section" aria-labelledby="challenge-tasks">
             <h3 id="challenge-tasks">Challenging tasks</h3>
             <p>In the <a href="#reasoning">reasoning demos</a>, Fast-RUA reads a handwritten radical equation, solves for <var>x</var>, derives a writing frame from the board, and writes the solution with a marker. It also completes a three-disk Tower of Hanoi in seven moves over about 3.5 minutes. These two demonstrations are qualitative.</p>
-            <figure class="paper-figure" id="figure-real-world-trajectories">
+            <figure class="paper-figure paper-figure--portrait" id="figure-real-world-trajectories">
               <a href="./assets/paper/real-world-trajectories.webp" aria-label="Open full-size real world trajectories figure">
                 <img src="./assets/paper/real-world-trajectories.webp" width="1600" height="1998" alt="Seven physical robot trajectories, including solving a handwritten equation, solving Tower of Hanoi, and all five quantitative tasks." loading="lazy" decoding="async">
               </a>
