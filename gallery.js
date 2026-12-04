@@ -29,6 +29,39 @@ const demoVisibility = new IntersectionObserver(entries => {
 
 for (const viewer of document.querySelectorAll("[data-demo-viewer]")) {
   const panels = Array.from(viewer.querySelectorAll(".demo-clip"));
+  const playbackActions = document.createElement("div");
+  playbackActions.className = "demo-playback-actions";
+  const replay = document.createElement("button");
+  replay.className = "demo-replay";
+  replay.type = "button";
+  replay.textContent = "Replay";
+  const playToggle = document.createElement("button");
+  playToggle.className = "demo-play-toggle";
+  playToggle.type = "button";
+  const activePanel = () => panels.find(panel => !panel.hidden);
+  const syncPlayback = () => {
+    const panel = activePanel();
+    const video = panel.querySelector("video");
+    const title = panel.querySelector(".demo-title").textContent;
+    const action = video.paused ? "Play" : "Pause";
+    playToggle.textContent = action;
+    playToggle.setAttribute("aria-label", `${action} ${title}`);
+    replay.setAttribute("aria-label", `Replay ${title}`);
+  };
+  playToggle.addEventListener("click", () => {
+    const video = activePanel().querySelector("video");
+    if (video.paused) video.play().catch(syncPlayback);
+    else video.pause();
+    syncPlayback();
+  });
+  replay.addEventListener("click", () => {
+    const video = activePanel().querySelector("video");
+    video.currentTime = 0;
+    video.play().catch(syncPlayback);
+    syncPlayback();
+  });
+  playbackActions.append(replay, playToggle);
+  document.getElementById(viewer.dataset.demoViewer).parentElement.append(playbackActions);
   const tabs = document.createElement("div");
   tabs.className = "demo-tabs";
   tabs.setAttribute("role", "tablist");
@@ -72,6 +105,7 @@ for (const viewer of document.querySelectorAll("[data-demo-viewer]")) {
       }
       panel.hidden = !selected;
     });
+    syncPlayback();
   }
 
   const buttons = panels.map((panel, index) => {
@@ -129,6 +163,8 @@ for (const viewer of document.querySelectorAll("[data-demo-viewer]")) {
   }
   for (const panel of panels) {
     const video = panel.querySelector("video");
+    video.addEventListener("play", syncPlayback);
+    video.addEventListener("pause", syncPlayback);
     const rateBadge = document.createElement("span");
     rateBadge.className = "demo-rate";
     const showRate = () => { rateBadge.textContent = `${video.playbackRate}×`; };
