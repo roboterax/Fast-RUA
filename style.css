@@ -481,6 +481,7 @@ h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin
 .demo-tab-label time { color: var(--muted); font-size: .78rem; font-weight: 560; font-variant-numeric: tabular-nums; }
 
 @media (min-width: 761px) {
+  .showcase-heading { padding-right: calc(var(--rail) + var(--gutter)); }
   .demo-viewer:has(> .demo-tabs) {
     grid-template-columns: minmax(0, 1fr) var(--rail);
     grid-template-rows: auto 1fr;
@@ -496,6 +497,12 @@ h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin
     min-height: 3.25rem;
     font-size: .92rem;
   }
+}
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .showcase-heading { grid-template-columns: minmax(0, 1fr) auto; }
+  .showcase-heading .demo-playback-actions { grid-column: 2; grid-row: 1; }
+  .showcase-heading .showcase-speed { grid-column: 1 / -1; grid-row: 2; }
 }
 
 @media (min-width: 761px) and (max-height: 900px) {
