@@ -129,6 +129,19 @@ for (const viewer of document.querySelectorAll("[data-demo-viewer]")) {
     label.append(title, panel.querySelector("time").cloneNode(true));
     button.append(preview, label);
     button.setAttribute("aria-controls", panel.id);
+
+    let hoverTimer;
+    const preloadPreview = () => {
+      if (video.preload === "none" && !navigator.connection?.saveData) {
+        video.preload = "metadata";
+      }
+    };
+    button.addEventListener("pointerenter", event => {
+      if (event.pointerType === "mouse") hoverTimer = setTimeout(preloadPreview, 150);
+    });
+    button.addEventListener("pointerleave", () => clearTimeout(hoverTimer));
+    button.addEventListener("focus", preloadPreview);
+    button.addEventListener("pointerdown", preloadPreview);
     button.addEventListener("click", () => {
       select(index);
       if (!demoSidebar.matches) panel.scrollIntoView({ block: "nearest" });
