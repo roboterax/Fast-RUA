@@ -18,7 +18,10 @@ let playingDemo;
 const demoVisibility = new IntersectionObserver(entries => {
   for (const { target: video, intersectionRatio } of entries) {
     if (intersectionRatio < 0.35) {
-      if (playingDemo === video) video.pause();
+      if (!video.paused) {
+        autoplayedDemos.delete(video);
+        video.pause();
+      }
       continue;
     }
     if (reducedMotion.matches || autoplayedDemos.has(video) || video.closest(".demo-clip").hidden) continue;
@@ -92,7 +95,20 @@ for (const viewer of document.querySelectorAll("[data-demo-viewer]")) {
   demoSidebar.addEventListener("change", updateOrientation);
   updateOrientation();
 
-  function select(current) {
+  const resumeTimes = new WeakMap();
+  function stopLoading(video) {
+    if (video.networkState !== video.NETWORK_LOADING) return;
+    if (video.currentTime > 0) resumeTimes.set(video, video.currentTime);
+    video.preload = "none";
+    video.load();
+  }
+
+  function cancelUnusedLoad(video) {
+    if (!video.played.length && video.currentTime === 0) stopLoading(video);
+  }
+
+  function select(current, userSelection = false) {
+    const changed = panels[current].hidden;
     buttons.forEach((button, index) => {
       const selected = index === current;
       const panel = panels[index];
@@ -101,13 +117,27 @@ for (const viewer of document.querySelectorAll("[data-demo-viewer]")) {
       if (!selected) {
         const video = panel.querySelector("video");
         video.pause();
+        if (!panel.hidden) stopLoading(video);
         autoplayedDemos.delete(video);
       }
       panel.hidden = !selected;
+      if (selected) {
+        const video = panel.querySelector("video");
+        if (resumeTimes.has(video)) {
+          video.currentTime = resumeTimes.get(video);
+          resumeTimes.delete(video);
+        }
+      }
     });
+    if (userSelection && changed && !reducedMotion.matches) {
+      const video = panels[current].querySelector("video");
+      autoplayedDemos.add(video);
+      video.play().catch(() => {});
+    }
     syncPlayback();
   }
 
+  let lastMouseExit = -Infinity;
   const buttons = panels.map((panel, index) => {
     const button = document.createElement("button");
     button.setAttribute("role", "tab");
@@ -137,13 +167,19 @@ for (const viewer of document.querySelectorAll("[data-demo-viewer]")) {
       }
     };
     button.addEventListener("pointerenter", event => {
-      if (event.pointerType === "mouse") hoverTimer = setTimeout(preloadPreview, 150);
+      if (event.pointerType !== "mouse") return;
+      const movingBetweenTabs = performance.now() - lastMouseExit < 200;
+      hoverTimer = setTimeout(preloadPreview, movingBetweenTabs ? 350 : 150);
     });
-    button.addEventListener("pointerleave", () => clearTimeout(hoverTimer));
+    button.addEventListener("pointerleave", event => {
+      if (event.pointerType === "mouse") lastMouseExit = performance.now();
+      clearTimeout(hoverTimer);
+      if (panel.hidden && document.activeElement !== button) cancelUnusedLoad(video);
+    });
     button.addEventListener("focus", preloadPreview);
     button.addEventListener("pointerdown", preloadPreview);
     button.addEventListener("click", () => {
-      select(index);
+      select(index, true);
       if (!demoSidebar.matches) panel.scrollIntoView({ block: "nearest" });
     });
     button.addEventListener("keydown", event => {
@@ -152,7 +188,7 @@ for (const viewer of document.querySelectorAll("[data-demo-viewer]")) {
       if (direction === undefined) return;
       event.preventDefault();
       const next = (index + direction + panels.length) % panels.length;
-      select(next);
+      select(next, true);
       buttons[next].focus();
     });
     panel.setAttribute("role", "tabpanel");
@@ -181,7 +217,26 @@ for (const viewer of document.querySelectorAll("[data-demo-viewer]")) {
     const rateBadge = document.createElement("span");
     rateBadge.className = "demo-rate";
     const showRate = () => { rateBadge.textContent = `${video.playbackRate}×`; };
-    video.after(rateBadge);
+    const loading = document.createElement("span");
+    loading.className = "demo-loading";
+    loading.setAttribute("role", "status");
+    let loadingTimer;
+    const clearLoading = () => {
+      clearTimeout(loadingTimer);
+      loading.textContent = "";
+    };
+    video.addEventListener("waiting", () => {
+      clearLoading();
+      loadingTimer = setTimeout(() => {
+        if (!panel.hidden && !video.paused && video.readyState < video.HAVE_FUTURE_DATA) {
+          loading.textContent = "Loading video…";
+        }
+      }, 400);
+    });
+    for (const event of ["playing", "pause", "emptied", "ended", "error"]) {
+      video.addEventListener(event, clearLoading);
+    }
+    video.after(rateBadge, loading);
     video.addEventListener("ratechange", showRate);
     showRate();
     video.addEventListener("play", () => {

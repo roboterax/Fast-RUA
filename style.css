@@ -423,6 +423,18 @@ h2[id], h3[id], section[id], figure[id], .references-list li[id] { scroll-margin
   pointer-events: none;
 }
 
+.demo-loading:not(:empty) {
+  position: absolute;
+  bottom: 3.25rem;
+  left: .8rem;
+  padding: .3em .6em;
+  border-radius: 3px;
+  background: #162939eb;
+  color: #fff;
+  font-size: .9rem;
+  pointer-events: none;
+}
+
 .demo-clip video {
   display: block;
   width: 100%;
