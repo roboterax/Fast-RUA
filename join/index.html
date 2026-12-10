@@ -3,24 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Fast-RUA 交流群 2</title>
+  <title>Fast-RUA 微信交流群</title>
   <style>
     :root { color-scheme: light; font: 16px/1.6 system-ui, sans-serif; color: #162939; background: #fdfdfc; }
     * { box-sizing: border-box; }
     body { margin: 0; }
-    main { width: min(100% - 32px, 460px); margin: clamp(20px,6vh,52px) auto; text-align: center; }
-    h1 { margin: 0; font-size: clamp(24px,5vw,32px); line-height: 1.25; }
-    p { margin: .65rem 0; color: #52606c; }
-    img { display: block; width: min(100%, 370px); height: auto; margin: 0 auto; }
+    main { width: min(100% - 32px, 800px); margin: clamp(20px,6vh,52px) auto; text-align: center; }
+    h1 { font-size: clamp(24px,5vw,32px); line-height: 1.25; margin: 0 0 1.2rem; }
+    .groups { display: grid; gap: 1.5rem; }
+    @media (min-width: 700px) { .groups { grid-template-columns: 1fr 1fr; } }
+    h2 { font-size: 1.2rem; margin: 0; }
+    p { margin: .35rem 0; color: #52606c; }
+    img { display: block; width: min(100%, 350px); height: auto; margin: 0 auto; }
+    footer { margin-top: 1.2rem; }
     a { color: #315b78; text-underline-offset: .2em; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Fast-RUA 交流群 2</h1>
-    <p>在微信内长按下图识别二维码，或用微信扫一扫。</p>
-    <img src="./group.jpg?v=aacf0ec3" alt="Fast-RUA 交流群 2入群二维码及微信标注的有效期">
-    <a href="../">Fast-RUA 项目主页</a>
+    <h1>Fast-RUA 微信交流群</h1>
+    <div class="groups">
+      <section id="group-2">
+        <h2>二群 · 扫码加入</h2>
+        <p>请用微信扫一扫，或在微信内长按识别二维码。</p>
+        <img src="./group.jpg?v=aacf0ec3" alt="Fast-RUA 交流群 2 的微信二维码" width="1080" height="1596">
+      </section>
+      <section id="group-1">
+        <h2>一群 · 仅限邀请</h2>
+        <p>如需加入一群，请现有群成员邀请你。</p>
+        <img src="./group-1.jpg?v=1cd5161a" alt="Fast-RUA 交流群（一群）的微信二维码，仅限邀请" width="1080" height="1596">
+      </section>
+    </div>
+    <footer><a href="../">Fast-RUA 项目主页</a></footer>
   </main>
 </body>
 </html>
