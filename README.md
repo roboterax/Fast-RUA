@@ -192,8 +192,8 @@ modelscope download --model haodong123/Fast-RUA-27B-RL --local_dir ./checkpoints
 
 | Dataset | Description | Hugging Face | ModelScope |
 | :--- | :--- | :--- | :--- |
-| **Fast-RUA-SFT-Action** | Action SFT data used in the paper | [Download](https://huggingface.co/datasets/Haodong082399/Fast-RUA-SFT-Action) | [Download](https://www.modelscope.cn/datasets/haodong123/Fast-RUA-SFT-Action) |
-| **Fast-RUA-SFT-Action-Reasoning** | Action SFT data with concise reasoning before tool calls | [Download](https://huggingface.co/datasets/zhide730/Fast-RUA-SFT-Action-Reasoning) | [Download](https://www.modelscope.cn/datasets/zhide730/Fast-RUA-SFT-Action-Reasoning) |
+| **Fast-RUA-SFT-Action** | Action SFT data with direct tool call | [Download](https://huggingface.co/datasets/Haodong082399/Fast-RUA-SFT-Action) | [Download](https://www.modelscope.cn/datasets/haodong123/Fast-RUA-SFT-Action) |
+| **Fast-RUA-SFT-Action-Reasoning** - _Recommended_ | Action SFT data with concise reasoning before tool calls | [Download](https://huggingface.co/datasets/zhide730/Fast-RUA-SFT-Action-Reasoning) | [Download](https://www.modelscope.cn/datasets/zhide730/Fast-RUA-SFT-Action-Reasoning) |
 | **Fast-RUA-SFT-VQA** | Teacher data for optional 50:50 VQA co-training | [Download](https://huggingface.co/datasets/Haodong082399/Fast-RUA-SFT-VQA) | [Download](https://www.modelscope.cn/datasets/haodong123/Fast-RUA-SFT-VQA) |
 
 See [`sft/README.md`](sft/README.md) for data preparation and training details.
