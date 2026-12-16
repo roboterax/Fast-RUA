@@ -102,6 +102,24 @@ Use the same local processor as training (`--reference-processor` when set) and 
 (default 139264). The indexer checks every training row with `Decisions`. It publishes the file with a hard link
 in the data directory so a failed run leaves no partial index and a second run cannot overwrite the first.
 
+### Matching the task card at deployment
+
+When collecting with skills enabled, the opening task card can include a walkthrough under
+`## Notes for this task`. Export removes that section by default to match `skills=False`. It keeps the scoring
+ladder, the reply and time budget, and the pictures. Only cards with the harness's budget footer are changed.
+Use `--keep-task-notes` when deploying with the same skills. See `stats.stripped_task_notes_turns` in
+`export_summary.json` for the number of affected decisions.
+
+For existing action data, run these commands from the repository root after extracting the images.
+The first command writes `train.jsonl` and, if present, `val.jsonl` to a new directory and links the original
+`images/` directory. Keep the source images available. Rebuild the index because byte offsets and input
+lengths change even though the assistant targets stay the same.
+
+```bash
+python3 -m sft.scripts.strip_task_notes --data-dir ./datasets/action --output-dir ./datasets/action_without_notes
+python3 -m sft.action_index --data-dir ./datasets/action_without_notes --model /path/to/Qwen3.8-27B
+```
+
 ## Released SFT Datasets
 
 | Dataset | Contents | Hugging Face | ModelScope |
