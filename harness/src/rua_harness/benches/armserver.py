@@ -7,7 +7,8 @@ pose) and its own operations, and calls :func:`main`.  Requests ``{"op": ..., "a
 ``status`` (step, horizon, success, over) and, after a motion, ``log``: one row per step (step,
 grasp point xyz, hand rotation vector, finger gap, then what the benchmark adds).
 
-Shared operations: observe, state, reach, goto, arc, push_arc, home, gripper, wait, close.  Poses are 4x4 in
+Shared operations: observe, state, reach, goto, goto_begin, goto_step, goto_brake, arc, push_arc, home, gripper,
+wait, close.  Poses are 4x4 in
 the episode's frame; the hand's are of the tool axes (see :mod:`rua_harness.benches.arm`).  The result
 of a motion lists the arm's joints that ended at the end of their travel (``at_limit``).
 """
@@ -76,6 +77,8 @@ class ArmServer:
         self.home_joints: np.ndarray | None = None
         #: a warm server (:mod:`.daemon`) keeps the task's environment for its next episode
         self.warm = False
+        #: active streaming micro-step trajectory plan (op_goto_begin / op_goto_step / op_goto_brake)
+        self._stream_plan: dict | None = None
 
     # -- requests ----------------------------------------------------------------------------------
     def handle(self, op: str, args: dict) -> dict:
@@ -231,6 +234,205 @@ class ArmServer:
             self.robot.set_grip(float(grip))
         result = self.robot.follow(path, start)
         return self._reply({"moved": True, "reach": verdict, **result, "at_limit": self.at_limit()})
+
+    # -- streaming micro-step preemptible motion ---------------------------------------------------
+    def op_goto_begin(self, pose, grip=None, speed=None) -> dict:
+        """Plan a continuous ``hand_path`` trajectory for micro-step execution via ``op_goto_step``."""
+        tool = np.asarray(pose, float)
+        verdict = self._stretched_now() or self._check(tool)
+        if not verdict["ok"] and "progress" in verdict and not verdict.get("stretched") and self._from_home(tool):
+            verdict.update(from_home=True, why=verdict["why"].removesuffix(self.reach_where) + self.home_where)
+        path, start = None, None
+        if verdict["ok"]:
+            _, start = self.robot.site_now()
+            path = A.hand_path(start, self._link0_goal(tool), self.robot.elbow.room,
+                               A.ARM_SPEED if speed is None else float(speed))
+            verdict = self._check_way(path, start, self.way_advice) or verdict
+        if not verdict["ok"] or self.sim.over:
+            self._stream_plan = None
+            return self._reply({"started": False, "moved": False, "reach": verdict, "over": bool(self.sim.over)})
+        if grip is not None:
+            self.robot.set_grip(float(grip))
+        self.robot.came_from = self.sim.arm_joints()
+        self.robot.integral[:] = 0.0
+        self._stream_plan = {
+            "path": list(path),
+            "start": start,
+            "goal_site": path[-1] if path else start,
+            "verdict": verdict,
+            "cursor": 0,
+            "steps": 0,
+            "behind": 0,
+            "margin": self.robot.elbow.margin(self.robot.bend()),
+        }
+        return self._reply({"started": True, "planned": len(path), "reach": verdict})
+
+    def op_goto_step(self, max_steps: int = 3) -> dict:
+        """Advance the active ``op_goto_begin`` trajectory by up to ``max_steps`` (150 ms at 20 Hz)."""
+        plan = self._stream_plan
+        if plan is None:
+            raise Refused("goto_step: no active streaming trajectory (call goto_begin first)")
+        n_chunk = max(1, int(max_steps))
+        path: list[np.ndarray] = plan["path"]
+        start: np.ndarray = plan["start"]
+        goal_site: np.ndarray = plan["goal_site"]
+        cursor = int(plan["cursor"])
+        steps = int(plan["steps"])
+        behind = int(plan["behind"])
+        margin = float(plan["margin"])
+        alive = not self.sim.over
+        blocked = stretched = jammed = False
+        chunk_steps = 0
+
+        end_idx = min(len(path), cursor + n_chunk)
+        for i in range(cursor, end_idx):
+            if not alive:
+                break
+            pose = path[i]
+            before = path[i - 1] if i > 0 else start
+            after = path[i + 1] if i + 1 < len(path) else pose
+            alive = self.robot.step(self.robot.arm_command(before, pose, after))
+            steps += 1
+            chunk_steps += 1
+            cursor = i + 1
+            if self.robot.straining():
+                jammed = True
+                break
+            stretched, margin = self.robot._stretching(margin)
+            if stretched:
+                break
+            stretched = False
+            lag_m, lag_r = self.robot._lag(pose)
+            if lag_m > A.VERY_FAR[0] or lag_r > A.VERY_FAR[1] or self.robot._not_keeping_up(lag_m, lag_r, before, after):
+                behind += 1
+            else:
+                behind = 0
+            if behind >= A.BLOCKED_STEPS:
+                blocked = True
+                break
+
+        plan.update(cursor=cursor, steps=steps, behind=behind, margin=margin)
+        if not (blocked or stretched or jammed or not alive or cursor >= len(path)):
+            return self._reply({
+                "done": False,
+                "moved": True,
+                "cursor": cursor,
+                "planned": len(path),
+                "chunk_steps": chunk_steps,
+                "steps": steps,
+            })
+
+        # Final slice or safety stop: run standard single settle / give_way tail once
+        self._stream_plan = None
+        settled, stalled = 0, False
+        if not blocked and not stretched and not jammed:
+            scores: list[float] = []
+            tol, stall = self.robot.settle_tol, self.robot.stall_steps
+            far_before = None
+            for _ in range(A.SETTLE_STEPS):
+                if not alive:
+                    break
+                lag_m, lag_r = self.robot._lag(goal_site)
+                if lag_m < tol[0] and lag_r < tol[1] and (not self.robot.settle_rest or self.robot.resting()):
+                    break
+                far = lag_m / A.FAR_BEHIND[0] + lag_r / A.FAR_BEHIND[1]
+                if (lag_m > A.FAR_BEHIND[0] or lag_r > A.FAR_BEHIND[1]) \
+                        and not (far_before is not None and far < A.CLOSING * far_before):
+                    behind += 1
+                    if behind >= A.BLOCKED_STEPS:
+                        blocked = True
+                        break
+                else:
+                    behind = 0
+                far_before = far
+                scores.append(lag_m / tol[0] + lag_r / tol[1])
+                if len(scores) > stall and scores[-1] > A.STALL_SHARE * scores[-1 - stall]:
+                    stalled = True
+                    break
+                alive = self.robot.step(self.robot.arm_command(goal_site, goal_site, goal_site))
+                steps += 1
+                settled += 1
+                if self.robot.straining():
+                    jammed = True
+                    break
+                stretched, margin = self.robot._stretching(margin)
+                if stretched:
+                    break
+                stretched = False
+
+        gave_way, (back, moved_m) = 0, (False, 0.0)
+        if jammed or stretched:
+            gave_way, alive = self.robot.give_way(None if jammed else self.robot.came_from)
+            back, moved_m = self.robot.last_give_way
+            steps += gave_way
+        err_m, err_r = self.robot._lag(goal_site)
+        reached = not blocked and not stretched and not jammed and err_m < A.ARRIVED[0] and err_r < A.ARRIVED[1]
+        _, now = self.robot.site_now()
+        self.robot.hold = goal_site.copy() if reached else now
+        if not reached:
+            self.robot.integral[:] = 0.0
+        return self._reply({
+            "done": True,
+            "moved": True,
+            "reach": plan["verdict"],
+            "steps": steps,
+            "planned": len(path),
+            "settle": settled,
+            "blocked": blocked or jammed,
+            "jammed": jammed,
+            "gave_way": gave_way,
+            "gave_way_back": back,
+            "gave_way_m": moved_m,
+            "reached": reached,
+            "stalled": stalled and not reached,
+            "stretched": stretched,
+            "bend_deg": math.degrees(self.robot.bend()),
+            "err_m": err_m,
+            "err_deg": math.degrees(err_r),
+            "over": self.sim.over,
+            "at_limit": self.at_limit(),
+        })
+
+    def op_goto_brake(self, retreat_z_m: float = 0.0) -> dict:
+        """Execute a C2 minimum-jerk deceleration-to-rest (<150 ms) while locking gripper state."""
+        self._stream_plan = None
+        _, now = self.robot.site_now()
+        v, w = self.robot.velocity()
+        speed = float(np.linalg.norm(v))
+        spin = float(np.linalg.norm(w))
+        brake_steps = 0
+        alive = not self.sim.over
+
+        if alive and (speed >= A.REST[0] or spin >= A.REST[1]):
+            n_brake = min(3, max(1, int(math.ceil(max(1.5 * speed / 2.5, math.sqrt(6.0 * speed / 25.0)) / A.DT))))
+            total_t = n_brake * A.DT
+            prev_t = now.copy()
+            for i in range(1, n_brake + 1):
+                if not alive or self.robot.resting():
+                    break
+                u = i / n_brake
+                disp = (u - u ** 3 + 0.5 * (u ** 4)) * total_t
+                tgt = np.eye(4)
+                tgt[:3, 3] = now[:3, 3] + v * disp
+                tgt[:3, :3] = A.rotation(w * disp) @ now[:3, :3]
+                alive = self.robot.step(self.robot.arm_command(prev_t, tgt, tgt))
+                prev_t = tgt
+                brake_steps += 1
+
+        retreated = False
+        dz = float(retreat_z_m or 0.0)
+        if alive and dz > 1e-4:
+            up_tool = self.sim.tcp().copy()
+            up_tool[2, 3] += dz
+            if self._check(up_tool)["ok"]:
+                r_out = self.robot.move(self._link0_goal(up_tool))
+                brake_steps += int(r_out.get("steps", 0))
+                retreated = True
+
+        _, held_site = self.robot.site_now()
+        self.robot.hold = held_site
+        self.robot.integral[:] = 0.0
+        return self._reply({"braked": True, "moved": True, "brake_steps": brake_steps, "retreated": retreated})
 
     def op_arc(self, center, axis, angle, grip=None, dry_run: bool = False, speed=None) -> dict:
         """Turn the hand by ``angle`` (rad) about the line through ``center`` along ``axis``, at most
