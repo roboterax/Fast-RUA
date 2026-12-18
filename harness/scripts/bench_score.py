@@ -10,17 +10,29 @@ list was split over several runners).
 import glob
 import json
 import os
+import re
 import sys
 from collections import defaultdict
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 from rua_harness.benches.robocasa import protocol as casa  # noqa: E402  (pure Python)
 
+_RECORD_NAME = re.compile(r"-(\d{8}T\d{6})(?:-(\d+))?$")
+
+
+def _record_order(path):
+    """Sort records by their timestamp and numeric same-second collision suffix."""
+    name = os.path.basename(os.path.dirname(path))
+    match = _RECORD_NAME.search(name)
+    if match is None:
+        return "", -1, name
+    return match.group(1), int(match.group(2) or 0), name
+
 
 def load(d):
     best = {}
     files = [f for part in d.split("+") for f in glob.glob(os.path.join(part, "*", "result.json"))]
-    for f in sorted(files, key=lambda f: os.path.basename(os.path.dirname(f))):
+    for f in sorted(files, key=_record_order):
         try:
             r = json.load(open(f))
         except (OSError, ValueError):
