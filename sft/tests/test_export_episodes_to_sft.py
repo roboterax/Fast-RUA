@@ -1,11 +1,12 @@
 """The last transcript can have fewer pictures than the model saw at an earlier turn."""
 
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 
 import pytest
-from sft.scripts.export_episodes_to_sft import ImageStore, export_episode, sha256_bytes
+from sft.scripts.export_episodes_to_sft import ImageStore, export_episode, main, sha256_bytes
 
 
 @pytest.mark.parametrize(
@@ -68,3 +69,64 @@ def test_picture_dropped_between_replies(tmp_path: Path, record: str):
     assert rows[0]["images"] == ([f"images/{sha256_bytes(b'look')}.jpg"] if record == "complete" else [])
     assert rows[1]["images"] == []
     assert rows[1]["messages"][3]["content"][-1] == placeholder
+
+
+def _write_episode(path: Path, code: str) -> None:
+    path.mkdir(parents=True)
+    (path / "result.json").write_text(json.dumps({"success": True, "bench": "libero", "task": "task"}))
+    transcript = [
+        {"role": "system", "content": "Task"},
+        {"role": "user", "content": "Do the task"},
+        {
+            "role": "assistant",
+            "tool_calls": [{"id": "call", "function": {"name": "python", "arguments": {"code": code}}}],
+        },
+    ]
+    (path / "transcript.json").write_text(json.dumps(transcript))
+
+
+@pytest.mark.parametrize("overlap", ["duplicate", "parent-child", "symlink"])
+def test_export_deduplicates_overlapping_episode_roots(tmp_path: Path, monkeypatch, capsys, overlap: str):
+    episodes = tmp_path / "episodes"
+    first, second = episodes / "a", episodes / "b"
+    _write_episode(first, "print('first')")
+    _write_episode(second, "print('second')")
+
+    if overlap == "duplicate":
+        roots = [episodes, episodes]
+    elif overlap == "parent-child":
+        roots = [episodes, first]
+    else:
+        alias = tmp_path / "first-alias"
+        try:
+            alias.symlink_to(first, target_is_directory=True)
+        except OSError as exc:
+            pytest.skip(f"Cannot create a directory symlink: {exc}")
+        roots = [episodes, alias]
+
+    output = tmp_path / "out"
+    argv = ["export_episodes_to_sft"]
+    for root in roots:
+        argv.extend(["--episodes-dir", str(root)])
+    argv.extend(["--output-dir", str(output), "--val-ratio", "0.5"])
+    monkeypatch.setattr(sys, "argv", argv)
+    main()
+
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["discovered_episodes"] == 2
+    assert summary["exported_episodes"] == 2
+    assert (summary["train_rows"], summary["val_rows"]) == (1, 1)
+
+    train = [json.loads(line) for line in (output / "train.jsonl").read_text().splitlines()]
+    val = [json.loads(line) for line in (output / "val.jsonl").read_text().splitlines()]
+    train_codes = {row["messages"][-1]["tool_calls"][0]["function"]["arguments"]["code"] for row in train}
+    val_codes = {row["messages"][-1]["tool_calls"][0]["function"]["arguments"]["code"] for row in val}
+    assert not train_codes & val_codes
+    assert train_codes | val_codes == {"print('first')", "print('second')"}
+    ids_by_code = {
+        row["messages"][-1]["tool_calls"][0]["function"]["arguments"]["code"]: row["id"] for row in train + val
+    }
+    assert ids_by_code == {
+        "print('first')": "libero/task/ep00001/t000",
+        "print('second')": "libero/task/ep00002/t000",
+    }

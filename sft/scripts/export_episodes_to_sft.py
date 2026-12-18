@@ -382,10 +382,13 @@ def main() -> None:
     stats: Counter = Counter()
 
     ep_dirs: list[Path] = []
+    seen_ep_dirs = set()
     for root in args.episodes_dir:
         for res in sorted(root.rglob("result.json")):
-            if (res.parent / "transcript.json").is_file():
-                ep_dirs.append(res.parent)
+            ep_dir = res.parent.resolve()
+            if (ep_dir / "transcript.json").is_file() and ep_dir not in seen_ep_dirs:
+                seen_ep_dirs.add(ep_dir)
+                ep_dirs.append(ep_dir)
     if not ep_dirs:
         raise SystemExit("No episode directories (with result.json + transcript.json) found.")
 
