@@ -8,7 +8,7 @@ Official repository for **["Fast-RUA: Post-Training a Real-Time Robot-Use Agent"
 <a href="https://roboterax.github.io/Fast-RUA/"><img src="assets/badges/project-page.svg" height="22" alt="Project Page" /></a>
 <a href="https://huggingface.co/collections/Haodong082399/fast-rua-6b13c0b0edd1cd05b2ad2935"><img src="assets/badges/huggingface.svg" height="22" alt="Hugging Face" /></a>
 <a href="https://www.modelscope.cn/collections/haodong123/Fast-RUA"><img src="assets/badges/modelscope.svg" height="22" alt="ModelScope" /></a>
-<a href="https://roboterax.github.io/Fast-RUA/join/?v=9b6f150d#group-5"><img src="assets/badges/wechat.svg" height="22" alt="Join Fast-RUA WeChat Group 5" /></a>
+<a href="https://roboterax.github.io/Fast-RUA/join/?v=cb0ebd6b#group-5"><img src="assets/badges/wechat.svg" height="22" alt="Join Fast-RUA WeChat Group 5" /></a>
 
 </div>
 
@@ -243,15 +243,15 @@ Fast-RUA/
 
 ## Community
 
-[Fast-RUA WeChat groups · 微信交流群](https://roboterax.github.io/Fast-RUA/join/?v=9b6f150d#group-5)
+[Fast-RUA WeChat groups · 微信交流群](https://roboterax.github.io/Fast-RUA/join/?v=cb0ebd6b#group-5)
 
-Scan the QR code to join **Group 5** and discuss Fast-RUA. **Group 4 is full**. Groups 1–3 require an invitation from a current member.
+Scan the QR code to join **Group 5** and discuss Fast-RUA. **Groups 1–4** require an invitation from a current member.
 
-欢迎扫码加入**五群**交流提问。**四群已满**，一至三群需由群成员邀请加入。
+欢迎扫码加入**五群**交流提问。**一至四群**需由群成员邀请加入。
 
 <p>
-  <a href="https://roboterax.github.io/Fast-RUA/join/?v=9b6f150d#group-5"><img src="https://roboterax.github.io/Fast-RUA/join/group-5.jpg?v=9b6f150d" alt="Fast-RUA 交流群（五群）· Scan to join Group 5" width="23%" align="top"></a>
-  <a href="https://roboterax.github.io/Fast-RUA/join/#group-4"><img src="https://roboterax.github.io/Fast-RUA/join/group-4.jpg?v=12077c0d" alt="Fast-RUA 交流群（四群）· Group 4 is full" width="17%" align="top"></a>
+  <a href="https://roboterax.github.io/Fast-RUA/join/?v=cb0ebd6b#group-5"><img src="https://roboterax.github.io/Fast-RUA/join/group-5.jpg?v=9b6f150d" alt="Fast-RUA 交流群（五群）· Scan to join Group 5" width="23%" align="top"></a>
+  <a href="https://roboterax.github.io/Fast-RUA/join/#group-4"><img src="https://roboterax.github.io/Fast-RUA/join/group-4.jpg?v=12077c0d" alt="Fast-RUA 交流群（四群）· Group 4 is invitation-only" width="17%" align="top"></a>
   <a href="https://roboterax.github.io/Fast-RUA/join/#group-3"><img src="https://roboterax.github.io/Fast-RUA/join/group-3.jpg?v=f6ad47c1" alt="Fast-RUA 交流群（三群）· Group 3 is invitation-only" width="17%" align="top"></a>
   <a href="https://roboterax.github.io/Fast-RUA/join/#group-2"><img src="https://roboterax.github.io/Fast-RUA/join/group.jpg?v=aacf0ec3" alt="Fast-RUA 交流群（二群）· Group 2 is invitation-only" width="17%" align="top"></a>
   <a href="https://roboterax.github.io/Fast-RUA/join/#group-1"><img src="https://roboterax.github.io/Fast-RUA/join/group-1.jpg?v=1cd5161a" alt="Fast-RUA 交流群（一群）· Group 1 is invitation-only" width="17%" align="top"></a>
