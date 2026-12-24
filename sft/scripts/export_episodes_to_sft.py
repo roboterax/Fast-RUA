@@ -19,6 +19,7 @@ import copy
 import hashlib
 import json
 import random
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -245,6 +246,32 @@ def _convert_prefix(
     return converted, ordered_images
 
 
+def strip_task_notes(messages: list[dict]) -> bool:
+    """Remove collection-time skill notes from the opening RuaHarness card in place."""
+    if len(messages) < 2 or messages[0]["role"] != "system" or messages[1]["role"] != "user":
+        return False
+    # Conversation.user puts the card first, before any picture captions.
+    holder, key = messages[1], "content"
+    content = holder.get(key)
+    if isinstance(content, list):
+        if not content or content[0].get("type") != "text":
+            return False
+        holder, key = content[0], "text"
+    text = holder.get(key)
+    if not isinstance(text, str) or not text.startswith("# Task card\n"):
+        return False
+
+    # Skills can contain their own Markdown sections. Episode appends the budget after all of them.
+    card, marker, notes = text.partition("\n\n## Notes for this task\n\n")
+    if not marker:
+        return False
+    budget = re.search(r"\n\nYou have up to \d+ replies and \d+ minutes for this episode; [^\n]*\n?\Z", notes)
+    if not budget:
+        return False
+    holder[key] = card + notes[budget.start() :]
+    return True
+
+
 def export_episode(
     ep_dir: Path,
     ep_index: int,
@@ -255,6 +282,7 @@ def export_episode(
     images_max: int,
     images_low: int,
     stats: Counter,
+    keep_task_notes: bool = False,
 ) -> tuple[str, list[dict]]:
     result = json.loads((ep_dir / "result.json").read_text(encoding="utf-8"))
     if result.get("infrastructure_valid") is False:
@@ -334,6 +362,8 @@ def export_episode(
             stats["skipped_convert_error"] += 1
             continue
 
+        if not keep_task_notes and strip_task_notes(messages):
+            stats["stripped_task_notes_turns"] += 1
         row_id = f"{ep_id}/t{turn_idx:03d}"
         rows.append(
             {
@@ -375,11 +405,14 @@ def main() -> None:
     ap.add_argument("--images-low", type=int, default=14, help="Window low-water mark when trimming images.")
     ap.add_argument("--include-failed", action="store_true", help="Also export unsuccessful episodes.")
     ap.add_argument("--keep-action-errors", action="store_true", help="Keep turns whose Python cell raised an error.")
+    ap.add_argument(
+        "--keep-task-notes", action="store_true", help="Keep task-specific skill notes for use with skills enabled."
+    )
     args = ap.parse_args()
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     store = ImageStore(args.output_dir)
-    stats: Counter = Counter()
+    stats: Counter = Counter(stripped_task_notes_turns=0)
 
     ep_dirs: list[Path] = []
     seen_ep_dirs = set()
@@ -403,6 +436,7 @@ def main() -> None:
             images_max=args.images_max,
             images_low=args.images_low,
             stats=stats,
+            keep_task_notes=args.keep_task_notes,
         )
         if rows:
             episodes_rows.append((ep_id, rows))
