@@ -54,7 +54,12 @@ from pathlib import Path
 from rua_harness.benches.libero import protocol as P
 
 seeds = [int(s) for s in sys.argv[1].split(",") if s.strip()]
-lines = [f"libero {task} {seed}" for task in P.tasks() for seed in seeds]
+lines = [
+    f"libero {P.task_name(suite, index)} {seed}"
+    for suite in P.BASES
+    for index in range(P.TASKS_PER_SUITE)
+    for seed in seeds
+]
 Path(sys.argv[2]).write_text("\n".join(lines) + "\n", encoding="utf-8")
 print(f"Wrote {len(lines)} LIBERO episodes to {sys.argv[2]}")
 PY
