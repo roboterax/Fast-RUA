@@ -37,7 +37,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 env_file=${RUA_HARNESS_ENV:-$here/config/env.sh}   # machine settings: see config/env.example.sh
 [ -f "$env_file" ] || { echo "no machine settings: copy config/env.example.sh to config/env.sh (or set RUA_HARNESS_ENV)" >&2; exit 2; }
 source "$env_file"
-GPUS=${GPUS:-$(nvidia-smi --query-gpu=index --format=csv,noheader | paste -sd, -)}   # the GPUs we may use
+GPUS=${GPUS:-${CUDA_VISIBLE_DEVICES:-$(nvidia-smi --query-gpu=index --format=csv,noheader | paste -sd, -)}}
 NEED=${NEED:-10000} SIM=${SIM:-9500}        # MiB left to launch; MiB a simulator counts as until it shows more
 SPACING=${SPACING:-45} ATTEMPTS=${ATTEMPTS:-3} SHIFT=${SHIFT:-20} QUIET=${QUIET:-1800}
 FRESH=${FRESH:-1200}                        # an episode whose record changed this recently is not stuck

@@ -163,7 +163,15 @@ _resolve_eval_gpus() {
   # Detect available GPU indices once so server (VLLM_GPUS) and client (SIM_GPUS/EGL/SAM3_GPU)
   # automatically sit on separate cards whenever the machine has spare GPUs.
   local all_gpus=()
-  if command -v nvidia-smi >/dev/null 2>&1; then
+  if [[ -n "${CUDA_VISIBLE_DEVICES:-}" ]]; then
+    local -a _raw=()
+    local _g
+    IFS=',' read -ra _raw <<< "$CUDA_VISIBLE_DEVICES"
+    for _g in "${_raw[@]}"; do
+      _g="${_g// /}"
+      [[ -n "$_g" ]] && all_gpus+=("$_g")
+    done
+  elif command -v nvidia-smi >/dev/null 2>&1; then
     while IFS= read -r idx; do
       [[ -n "$idx" ]] && all_gpus+=("$idx")
     done < <(nvidia-smi --query-gpu=index --format=csv,noheader 2>/dev/null | tr -d ' ')
@@ -177,7 +185,7 @@ _resolve_eval_gpus() {
       # On a 2-GPU box: GPU 0 for vLLM (single-card B200/H100), GPU 1 for sim + SAM3
       VLLM_GPUS="${all_gpus[0]}"
     else
-      VLLM_GPUS="0"
+      VLLM_GPUS="${all_gpus[0]:-0}"
     fi
   fi
 
