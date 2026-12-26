@@ -15,6 +15,8 @@
 # Batch mode across all LIBERO tasks:
 #   MODE=batch RUN_NAME=libero_eval MAX_RUNNING=8 SEEDS="0,1,2" ... bash examples/eval/eval_libero.sh
 #
+# Batch seeds must fit NumPy's unsigned 32-bit range. Reusing a run name resumes its
+# pending queue. An empty queue is generated again once its runner exits.
 # For multi-node Ray cluster evaluation across all 4 LIBERO suites, use rl/scripts/eval_libero.sh.
 set -euo pipefail
 
@@ -47,23 +49,38 @@ if [[ "$MODE" == "batch" ]]; then
   SEEDS=${SEEDS:-"0"}
   mkdir -p "$HARNESS/logs"
   TODO="$HARNESS/logs/${RUN_NAME}.todo"
-  if [[ ! -s "$TODO" ]]; then
-    "$PYTHON" - "$SEEDS" "$TODO" <<'PY'
+  (
+    # A drained queue can belong to an active runner waiting on its last attempt.
+    flock -n 9 || {
+      echo "another runner of $RUN_NAME is running here" >&2
+      exit 1
+    }
+    [[ ! -s "$TODO" ]] || exit 0
+    "$PYTHON" - "$SEEDS" "$TODO" << 'PY'
 import sys
 from pathlib import Path
 from rua_harness.benches.libero import protocol as P
 
-seeds = [int(s) for s in sys.argv[1].split(",") if s.strip()]
+try:
+    seeds = [int(s) for s in sys.argv[1].split(",") if s.strip()]
+    # The simulator passes each seed directly to numpy.random.seed before choosing its initial state.
+    if not seeds or any(not 0 <= seed < 2**32 for seed in seeds):
+        raise ValueError
+except ValueError:
+    raise SystemExit("SEEDS must contain integers between 0 and 4294967295") from None
 lines = [
     f"libero {P.task_name(suite, index)} {seed}"
     for suite in P.BASES
     for index in range(P.TASKS_PER_SUITE)
     for seed in seeds
 ]
-Path(sys.argv[2]).write_text("\n".join(lines) + "\n", encoding="utf-8")
-print(f"Wrote {len(lines)} LIBERO episodes to {sys.argv[2]}")
+todo = Path(sys.argv[2])
+pending = Path(f"{todo}.new")
+pending.write_text("\n".join(lines) + "\n", encoding="utf-8")
+pending.replace(todo)
+print(f"Wrote {len(lines)} LIBERO episodes to {todo}")
 PY
-  fi
+  ) 9> "$HARNESS/logs/${RUN_NAME}.runner.lock"
   export RUA_HARNESS_API=openai
   export RUA_HARNESS_API_BASE="$API_BASE"
   export RUA_HARNESS_MODEL="$MODEL"
