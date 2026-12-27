@@ -28,7 +28,7 @@ if [ "${_RUA_HARNESS_ENV_LOADED:-}" != "$env_file" ] && [ -f "$env_file" ]; then
     source "$env_file"
 fi
 : "${RUA_HARNESS_PYTHON:?set RUA_HARNESS_PYTHON (or copy config/env.example.sh to config/env.sh)}"
-GPUS=${GPUS:-$(nvidia-smi --query-gpu=index --format=csv,noheader | paste -sd, -)}   # the GPUs we may use
+GPUS=${GPUS:-${CUDA_VISIBLE_DEVICES:-$(nvidia-smi --query-gpu=index --format=csv,noheader | paste -sd, -)}}
 NEED=${NEED:-3000} HOLD=${HOLD:-2000} SETTLE=${SETTLE:-120} SPACING=${SPACING:-20} ATTEMPTS=${ATTEMPTS:-3}
 SETS=${SETS:-}
 EXTRA_ARGS=${EXTRA_ARGS:-}
