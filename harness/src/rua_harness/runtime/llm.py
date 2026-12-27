@@ -146,18 +146,27 @@ class Gateway:
             event = {"kind": "request", "attempt": attempts, "status": status, "seconds": round(took, 2),
                      "bytes": len(payload)}
             if status == 200 and isinstance(data, dict) and data.get("choices"):
-                message = data["choices"][0].get("message") or {}
+                choice = data["choices"][0]
+                message = choice.get("message") or {}
+                finish_reason = choice.get("finish_reason")
+                if finish_reason in ("length", "max_tokens") and message.get("tool_calls"):
+                    # Truncated tool calls cannot be executed or replayed as complete handoffs.
+                    message = dict(message)
+                    message.pop("tool_calls", None)
+                    if "_blocks" in message:
+                        # Remove Anthropic source blocks so they cannot be replayed unpaired.
+                        message["_blocks"] = [block for block in message["_blocks"] if block.get("type") != "tool_use"]
                 usage = read_usage(data.get("usage"))
                 if message.get("model"):  # the model that answered, when the gateway says
                     event["model"] = message["model"]
-                event.update(usage=usage, finish_reason=data["choices"][0].get("finish_reason"))
+                event.update(usage=usage, finish_reason=finish_reason)
                 if "first_s" in data:  # streamed: when the first piece came (the model's thinking time)
                     event["first_s"] = data["first_s"]
                 self.log(event)
                 content = message.get("content")
                 return Reply(text=content if isinstance(content, str) else "",
                              calls=list(message.get("tool_calls") or []),
-                             finish_reason=data["choices"][0].get("finish_reason"), usage=usage,
+                             finish_reason=finish_reason, usage=usage,
                              reasoning=message.get("reasoning_content") or message.get("reasoning"),
                              attempts=attempts, seconds=time.monotonic() - t_first, raw_message=message)
             if status == 200:
