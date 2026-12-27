@@ -51,6 +51,8 @@ add() { exec 8>"$todo.lock"; flock 8; echo "$1" >> "$todo"; flock -u 8; }
 
 outcome() { # "ok", or why the episode should be played again: its newest record since the launch
     local task=$1 seed=$2 since=$3 rec
+    # The episode CLI parses --seed as an integer before naming its record.
+    while [[ $seed == 0?* ]]; do seed=${seed#0}; done
     rec=$(find "$results" -maxdepth 1 -type d \( -name "${task}_s${seed}-*" -o -name "${task}_s${seed}_*-*" \) -newermt "@$since" 2>/dev/null | sort | tail -n 1)
     [ -z "$rec" ] && { echo "no record"; return; }
     [ -f "$rec/result.json" ] || { echo "no result.json"; return; }

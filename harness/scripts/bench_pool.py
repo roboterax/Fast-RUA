@@ -153,6 +153,8 @@ class Pool:
 
     def outcome(self, task: str, seed: str, since: float) -> str:
         """"ok", or why the episode should be played again: its newest record since the launch."""
+        # The episode CLI parses --seed as an integer before naming its record.
+        seed = seed.lstrip("0") or "0"
         recs = sorted(p for p in self.results.glob(f"{task}_s{seed}-*") if p.is_dir() and p.stat().st_mtime >= since)
         if not recs:
             return "no record"
