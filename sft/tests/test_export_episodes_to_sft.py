@@ -85,6 +85,36 @@ def _write_episode(path: Path, code: str) -> None:
     (path / "transcript.json").write_text(json.dumps(transcript))
 
 
+@pytest.mark.parametrize(
+    ("options", "kept"),
+    [
+        (["--images-max", "4"], [0, 1, 2, 5]),
+        (["--images-max", "5", "--images-low", "4"], [0, 1, 2, 5]),
+        (["--images-max", "0"], [0, 1, 2, 3, 4, 5]),
+    ],
+)
+def test_export_image_window(tmp_path: Path, monkeypatch, options, kept):
+    episode = tmp_path / "episode"
+    _write_episode(episode, "robot.look()")
+    path = episode / "transcript.json"
+    transcript = json.loads(path.read_text())
+    pictures = []
+    for i in range(6):
+        image = episode / f"{i}.jpg"
+        image.write_bytes(bytes([i]))
+        pictures.append({"type": "picture", "file": image.name})
+    transcript[1]["content"] = pictures
+    path.write_text(json.dumps(transcript))
+
+    output = tmp_path / "out"
+    argv = ["export_episodes_to_sft", "--episodes-dir", str(episode), "--output-dir", str(output), *options]
+    monkeypatch.setattr(sys, "argv", argv)
+    main()
+
+    row = json.loads((output / "train.jsonl").read_text())
+    assert [(output / image).read_bytes() for image in row["images"]] == [bytes([i]) for i in kept]
+
+
 @pytest.mark.parametrize("overlap", ["duplicate", "parent-child", "symlink"])
 def test_export_deduplicates_overlapping_episode_roots(tmp_path: Path, monkeypatch, capsys, overlap: str):
     episodes = tmp_path / "episodes"

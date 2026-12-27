@@ -84,7 +84,7 @@ def _apply_image_window(messages: list[dict], images_max: int, images_low: int, 
                     pic_positions.append((mi, ci))
     if len(pic_positions) <= images_max:
         return messages
-    drop_n = len(pic_positions) - max(keep_initial, images_low)
+    drop_n = len(pic_positions) - max(keep_initial, min(images_low, images_max))
     droppable = pic_positions[keep_initial : keep_initial + max(0, drop_n)]
     drop_set = set(droppable)
     out = copy.deepcopy(messages)
