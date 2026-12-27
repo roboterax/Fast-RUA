@@ -172,6 +172,12 @@ See [`sft/README.md`](../../sft/README.md) for dataset downloads (`Fast-RUA-SFT-
 - **`SPEC_METHOD=none`**: Standard vLLM with `qwen3_xml` tool-call parsing and non-thinking mode (`enable_thinking=false`) — no draft model required; works out of the box with the `verl` or `server` environment built by `scripts/install.sh`.
 - **`SPEC_METHOD=mtp`**: Native vLLM Multi-Token Prediction (only for checkpoints retaining MTP head weights; released `Fast-RUA-27B-SFT/RL` checkpoints omit MTP weights and should use `dflash` or `none`).
 
+For single-GPU DFlash2 serving after installing the `server` target, run
+`bash serving/serve_optimized.sh` with the same `WORK_DIR`. The
+[single-GPU serving guide](../../serving/README.md#one-command-dflash2-serving-on-a-single-gpu)
+covers the DGX Spark, RTX 4090 and RTX 5090 profiles, including VRAM and
+CPU offload requirements.
+
 See [`serving/README.md`](../../serving/README.md) and [`examples/eval/README.md`](../../examples/eval/README.md) for serving and evaluation examples.
 
 ## Next Steps
