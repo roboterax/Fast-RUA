@@ -85,9 +85,9 @@ def libero_table(best):
     cells = defaultdict(lambda: [0, 0, 0])  # (perturbation, suite) -> successes, within the limit, episodes
     for (task, _), r in best.items():
         suite, _ = LP.parse_task(task)
-        base, _, perturbation = suite.rpartition("_")
-        if perturbation not in LP.PERTURBATIONS:
+        if suite not in LP.SUITES:
             continue
+        base, _, perturbation = suite.rpartition("_")
         for key in ((perturbation, base), (perturbation, "all"), ("all", base), ("all", "all")):
             c = cells[key]
             c[2] += 1
