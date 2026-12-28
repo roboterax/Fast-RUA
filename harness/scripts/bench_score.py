@@ -84,6 +84,8 @@ def libero_table(best):
 
     cells = defaultdict(lambda: [0, 0, 0])  # (perturbation, suite) -> successes, within the limit, episodes
     for (task, _), r in best.items():
+        if r.get("bench") != "libero":
+            continue
         suite, _ = LP.parse_task(task)
         base, _, perturbation = suite.rpartition("_")
         if perturbation not in LP.PERTURBATIONS:
@@ -120,8 +122,7 @@ def main():
         print(f"{name}: {ok}/{len(best)} ({100.0 * ok / max(1, len(best)):.1f} %)  failures by end: {dict(ends)}")
         for line in casa_score(best):
             print(line)
-        if any(r.get("bench") == "libero" for r in best.values()):
-            libero_table(best)
+        libero_table(best)
         if show_tasks:
             for task, results in sorted(per_task(best).items()):
                 print(f"    {task:32} {sum(results):3}/{len(results)}")
