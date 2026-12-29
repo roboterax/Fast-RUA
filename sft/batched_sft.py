@@ -68,12 +68,20 @@ class MixedBatchLoss:
         return counts
 
     def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
-        if 'loss_source' not in inputs:
+        action_only = 'loss_source' not in inputs
+        if action_only and inputs['labels'].size(0) == 1:
             return super().compute_loss(model, inputs, return_outputs, num_items_in_batch)
         batch = dict(inputs)
         labels = batch.pop('labels')
-        sources = batch.pop('loss_source')
+        # The single-row trainer selects row zero. Project all supervised positions in a batch.
+        sources = labels.new_zeros(labels.size(0)) if action_only else batch.pop('loss_source')
         totals = model(**batch, supervised_labels=labels, source_ids=sources)
+        if action_only:
+            if num_items_in_batch is None:
+                loss = totals[0] / labels[:, 1:].ne(-100).sum()
+            else:
+                loss = totals[0] * self.accelerator.num_processes / num_items_in_batch
+            return (loss, {'loss': loss}) if return_outputs else loss
         scaled = totals * self.accelerator.num_processes / num_items_in_batch
         if not hasattr(self, '_cotrain_loss_log'):
             self._cotrain_loss_log = scaled.detach().new_zeros(2)
